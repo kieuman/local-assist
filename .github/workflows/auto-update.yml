@@ -1,0 +1,111 @@
+name: Auto Update Local Assist
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: local-assist-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.repository == 'kieuman/local-assist'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout local-assist
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Check upstream release
+        id: upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          VERSION=$(gh api \
+            repos/luuquangvu/assist-canonicalizer/releases/latest \
+            --jq '.tag_name')
+
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+          if gh release view "$VERSION" \
+            --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "update=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "update=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download upstream source
+        if: steps.upstream.outputs.update == 'true'
+        env:
+          VERSION: ${{ steps.upstream.outputs.version }}
+        run: |
+          git clone --depth 1 --branch "$VERSION" \
+            https://github.com/luuquangvu/assist-canonicalizer.git \
+            "$RUNNER_TEMP/upstream"
+
+      - name: Apply custom patch
+        if: steps.upstream.outputs.update == 'true'
+        run: |
+          set -euo pipefail
+
+          TARGET="$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer"
+
+          patch --dry-run --batch --forward --fuzz=0 \
+            -p1 -d "$TARGET" < patches/custom.patch
+
+          patch --batch --forward --fuzz=0 \
+            -p1 -d "$TARGET" < patches/custom.patch
+
+      - name: Validate Python
+        if: steps.upstream.outputs.update == 'true'
+        run: |
+          python3 -m compileall -q \
+            "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer"
+
+      - name: Update integration files
+        if: steps.upstream.outputs.update == 'true'
+        run: |
+          rsync -a --delete \
+            --exclude='__pycache__/' \
+            "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer/" \
+            custom_components/assist_canonicalizer/
+
+          cp "$RUNNER_TEMP/upstream/hacs.json" hacs.json
+
+      - name: Commit and publish
+        if: steps.upstream.outputs.update == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.upstream.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add custom_components/assist_canonicalizer hacs.json
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Local Assist to $VERSION"
+          fi
+
+          git push origin main
+
+          gh release create "$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$(git rev-parse HEAD)" \
+            --title "Local Assist $VERSION" \
+            --notes "Upstream Assist Canonicalizer $VERSION with local custom patches."
+
