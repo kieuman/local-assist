@@ -773,12 +773,12 @@ class AssistCanonicalizerConversationEntity(
 
         device_name = self.hass.states.get(entity_id).name
         if immediate:
-            message = f"Đã {'bật' if action == 'bat' else 'tắt'} {device_name}, sẽ đảo trạng thái sau {active_length} giây."
+            message = f"Đã {'bật' if action == 'bat' else 'tắt'} {device_name}, sẽ đảo trạng thái sau {_format_duration_vi(active_length)}."
         elif active_length is not None:
             message = (f"Đã hẹn {'bật' if action == 'bat' else 'tắt'} {device_name} "
-                       f"sau {delay} giây, duy trì {active_length} giây rồi đảo trạng thái.")
+                       f"sau {_format_duration_vi(delay)}, duy trì {_format_duration_vi(active_length)} rồi đảo trạng thái.")
         else:
-            message = f"Đã hẹn {'bật' if action == 'bat' else 'tắt'} {device_name} sau {delay} giây."
+            message = f"Đã hẹn {'bật' if action == 'bat' else 'tắt'} {device_name} sau {_format_duration_vi(delay)}."
         response = intent.IntentResponse(language=user_input.language)
         response.async_set_speech(message)
         return ConversationResult(response=response, conversation_id=user_input.conversation_id)
@@ -1805,3 +1805,21 @@ class AssistCanonicalizerConversationEntity(
             response=response,
             conversation_id=user_input.conversation_id,
         )
+
+
+def _format_duration_vi(seconds):
+    """Format duration in natural Vietnamese."""
+    seconds = max(0, int(seconds))
+    hours, remainder = divmod(seconds, 3600)
+    minutes, seconds = divmod(remainder, 60)
+
+    parts = []
+    if hours:
+        parts.append(f"{hours} giờ")
+    if minutes:
+        parts.append(f"{minutes} phút")
+    if seconds:
+        parts.append(f"{seconds} giây")
+
+    return " ".join(parts) or "0 giây"
+
