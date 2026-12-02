@@ -199,6 +199,7 @@ _LOCAL_FOR = re.compile(r"\s+trong\s+(?P<length>.+?)(?:\s+roi\s+(?:bat|tat)(?:\s
 
 
 def _duration_seconds(text: str) -> int | None:
+    """Convert a Vietnamese duration phrase to seconds."""
     text = text.strip()
     if text in {"nua tieng", "nua gio"}:
         return 1800
@@ -835,6 +836,7 @@ class AssistCanonicalizerConversationEntity(
         service_off = "homeassistant.turn_off" if action == "bat" else "homeassistant.turn_on"
 
         async def schedule(seconds: int, service: str) -> ServiceResponse | None:
+            """Create a persistent Pyscript timer for the target entity."""
             return await self.hass.services.async_call(
                 "pyscript",
                 "devices_schedules_start",
