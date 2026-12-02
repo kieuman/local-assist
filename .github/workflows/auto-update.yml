@@ -106,24 +106,24 @@ jobs:
           )
           source = source.replace(
               """def _explicit_floors(text: str) -> frozenset[int]:
-              folded = _fold_vietnamese(text)""",
+    folded = _fold_vietnamese(text)""",
               """def _explicit_floors(text: str) -> frozenset[int]:
-              \"\"\"Return floor numbers explicitly spoken in the request.\"\"\"
-              folded = _fold_vietnamese(text)""",
+    \"\"\"Return floor numbers explicitly spoken in the request.\"\"\"
+    folded = _fold_vietnamese(text)""",
           )
           source = source.replace(
               """def _protected_floor_command(text: str) -> bool:
-              folded = _fold_vietnamese(text)""",
+    folded = _fold_vietnamese(text)""",
               """def _protected_floor_command(text: str) -> bool:
-              \"\"\"Identify a control command whose requested floor must remain unchanged.\"\"\"
-              folded = _fold_vietnamese(text)""",
+    \"\"\"Identify a control command whose requested floor must remain unchanged.\"\"\"
+    folded = _fold_vietnamese(text)""",
           )
           source = source.replace(
               """def _status_target(text: str) -> str | None:
-              folded = _fold_vietnamese(text)""",
+    folded = _fold_vietnamese(text)""",
               """def _status_target(text: str) -> str | None:
-              \"\"\"Extract an exact device name from a read-only status question.\"\"\"
-              folded = _fold_vietnamese(text)""",
+    \"\"\"Extract an exact device name from a read-only status question.\"\"\"
+    folded = _fold_vietnamese(text)""",
           )
           source = source.replace(
               "async def schedule(seconds: int, service: str) -> dict:",
