@@ -2608,6 +2608,7 @@ async def test_hotword_disabled_proceeds_to_standard_ranking() -> None:
     runtime = CanonicalizerRuntime()
     entity = AssistCanonicalizerConversationEntity(entry, runtime)
     entity.hass = MagicMock()
+    entity.hass.data = {}
 
     user_input = MockConversationInput("Jarvis turn off kitchen light", "en")
 
