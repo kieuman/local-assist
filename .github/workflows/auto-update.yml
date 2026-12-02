@@ -68,6 +68,13 @@ jobs:
           patch --batch --forward --fuzz=0 \
             -p1 -d "$TARGET" < patches/custom.patch
 
+      - name: Format customized integration
+        if: steps.upstream.outputs.update == 'true'
+        run: |
+          python3 -m pip install --quiet ruff
+          ruff check --fix "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer/conversation.py"
+          ruff format "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer/conversation.py"
+
       - name: Validate Python
         if: steps.upstream.outputs.update == 'true'
         run: |
