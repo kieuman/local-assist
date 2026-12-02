@@ -110,13 +110,13 @@ jobs:
           )
           source = source.replace(
               """            if immediate:
-                  # Schedule reversal first so the device is not left on without a timer.
-                  result = await schedule(active_length, service_off)""",
+                # Schedule reversal first so the device is not left on without a timer.
+                result = await schedule(active_length, service_off)""",
               """            if immediate:
-                  # Schedule reversal first so the device is not left on without a timer.
-                  if active_length is None:
-                      raise ValueError("Thiếu thời lượng đảo trạng thái.")
-                  result = await schedule(active_length, service_off)""",
+                # Schedule reversal first so the device is not left on without a timer.
+                if active_length is None:
+                    raise ValueError("Thiếu thời lượng đảo trạng thái.")
+                result = await schedule(active_length, service_off)""",
           )
           source = source.replace(
               """                if not isinstance(result, dict) or result.get('status') != 'scheduled':
