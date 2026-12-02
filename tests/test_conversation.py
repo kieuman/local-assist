@@ -1962,8 +1962,7 @@ async def test_conversation_delegate_and_fallback_agent_logic() -> None:
         patch.object(entity, "_delegate_text", AsyncMock(return_value=validation_ok_res)),
     ):
         res = await entity._async_process_request(user_input)
-        assert res.conversation_id == user_input.conversation_id
-        assert res.response.error_code is None
+        assert res is validation_ok_res
         assert runtime.diagnostics.last_fallback_reason is None
 
     # 7. Test async_prepare empty/None language branch
