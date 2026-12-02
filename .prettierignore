@@ -1,3 +1,4 @@
 package-lock.json
 uv.lock
 .github/workflows/auto-update.yml
+.github/workflows/format-maintenance.yml
