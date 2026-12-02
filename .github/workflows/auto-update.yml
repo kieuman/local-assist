@@ -1,6 +1,11 @@
 name: Auto Update Local Assist
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/auto-update.yml"
   schedule:
     - cron: "0 */6 * * *"
   workflow_dispatch:
