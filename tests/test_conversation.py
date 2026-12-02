@@ -1925,8 +1925,7 @@ async def test_conversation_delegate_and_fallback_agent_logic() -> None:
         ) as mock_converse,
     ):
         res = await entity._delegate_raw_text(user_input)
-        assert res.conversation_id == user_input.conversation_id
-        assert res.response is not None
+        assert res is mock_result
         optional_arguments = {
             argument: getattr(user_input, argument, None)
             for argument in CONVERSATION_INPUT_OPTIONAL_FIELDS
