@@ -21,8 +21,17 @@ _NUMERIC_UNICODE_MINUS_RE = re.compile(
 _WORD_JOIN_CONTROLS = frozenset(("\u200c", "\u200d"))
 
 _VI_FLOOR_NUMBERS = {
-    "một": "1", "hai": "2", "ba": "3", "bốn": "4", "tư": "4",
-    "năm": "5", "lăm": "5", "sáu": "6", "bảy": "7", "tám": "8", "chín": "9",
+    "một": "1",
+    "hai": "2",
+    "ba": "3",
+    "bốn": "4",
+    "tư": "4",
+    "năm": "5",
+    "lăm": "5",
+    "sáu": "6",
+    "bảy": "7",
+    "tám": "8",
+    "chín": "9",
 }
 _VI_FLOOR_NUMBER_RE = re.compile(
     r"(?<!\w)(tầng|t)\s+(một|hai|ba|bốn|tư|năm|lăm|sáu|bảy|tám|chín)(?!\w)",
@@ -32,12 +41,14 @@ _VI_FLOOR_NUMBER_RE = re.compile(
 
 def _normalize_vi_floor_numbers(text: str) -> str:
     """Canonicalize Vietnamese floor-number words without changing other numbers."""
+
     def replace(match: re.Match[str]) -> str:
         prefix = match.group(1)
         number = _VI_FLOOR_NUMBERS[match.group(2)]
         return f"t{number}" if prefix == "t" else f"tầng {number}"
 
     return _VI_FLOOR_NUMBER_RE.sub(replace, text)
+
 
 # Match HassIL's fold_case() before Python casefold. ASCII "I"/"i" and the
 # Turkish dotless U+0131 / dotted U+0130 are equivalent under re.IGNORECASE,
