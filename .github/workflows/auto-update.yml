@@ -156,6 +156,46 @@ jobs:
               "device_state = self.hass.states.get(entity_id)\\n        device_name = device_state.name if device_state is not None else entity_id",
           )
           source = source.replace(
+              """            names = [state.name]
+              if entry is not None:
+                  names.extend([entry.name, entry.original_name, *(entry.aliases or [])])""",
+              """            names = [state.name] if isinstance(state.name, str) else []
+              if entry is not None:
+                  names.extend(
+                      name
+                      for name in (entry.name, entry.original_name, *(entry.aliases or []))
+                      if isinstance(name, str)
+                  )""",
+          )
+          source = source.replace(
+              """            names = [state.name]
+              if entry is not None:
+                  names.extend([entry.name, entry.original_name])
+                  names.extend(getattr(entry, 'aliases', []) or [])""",
+              """            names = [state.name] if isinstance(state.name, str) else []
+              if entry is not None:
+                  names.extend(
+                      name
+                      for name in (
+                          entry.name,
+                          entry.original_name,
+                          *(getattr(entry, 'aliases', []) or []),
+                      )
+                      if isinstance(name, str)
+                  )""",
+          )
+          source = source.replace(
+              """                await self.hass.services.async_call(
+                      *service_on.split('.', 1), {'entity_id': entity_id},
+                      blocking=True, context=user_input.context,
+                  )""",
+              """                domain, service = service_on.split('.', 1)
+                  await self.hass.services.async_call(
+                      domain, service, {'entity_id': entity_id},
+                      blocking=True, context=user_input.context,
+                  )""",
+          )
+          source = source.replace(
               """        if not _protected_floor_command(user_input.text):
                       if shortcut_result := await self._async_try_assist_pipeline_shortcut(user_input):
                           return shortcut_result""",
