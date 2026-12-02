@@ -121,8 +121,9 @@ jobs:
           )
           path.write_text(source)
           PY
-          ruff format "$FILE"
+          ruff format "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer"
           ruff check "$FILE"
+          ruff format --check "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer"
 
       - name: Validate Python
         if: steps.upstream.outputs.update == 'true'
