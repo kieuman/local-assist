@@ -752,9 +752,13 @@ class AssistCanonicalizerConversationEntity(
             entry = registry.async_get(state.entity_id)
             if entry is not None and entry.disabled_by is not None:
                 continue
-            names = [state.name]
+            names = [state.name] if isinstance(state.name, str) else []
             if entry is not None:
-                names.extend([entry.name, entry.original_name, *(entry.aliases or [])])
+                names.extend(
+                    name
+                    for name in (entry.name, entry.original_name, *(entry.aliases or []))
+                    if isinstance(name, str)
+                )
             if any(isinstance(name, str) and _timer_device_key(name) == key for name in names):
                 matches.append(state)
         if not matches:
@@ -802,10 +806,17 @@ class AssistCanonicalizerConversationEntity(
             entry = registry.async_get(state.entity_id)
             if entry is not None and getattr(entry, "disabled_by", None) is not None:
                 continue
-            names = [state.name]
+            names = [state.name] if isinstance(state.name, str) else []
             if entry is not None:
-                names.extend([entry.name, entry.original_name])
-                names.extend(getattr(entry, "aliases", []) or [])
+                names.extend(
+                    name
+                    for name in (
+                        entry.name,
+                        entry.original_name,
+                        *(getattr(entry, "aliases", []) or []),
+                    )
+                    if isinstance(name, str)
+                )
             if any(
                 isinstance(name, str) and _timer_device_key(name) == requested_key for name in names
             ):
@@ -850,8 +861,10 @@ class AssistCanonicalizerConversationEntity(
                 if not isinstance(timer_id, str):
                     raise ValueError(f"Thiếu timer_id trong phản hồi: {result}")
                 created_timer_ids.append(timer_id)
+                domain, service = service_on.split(".", 1)
                 await self.hass.services.async_call(
-                    *service_on.split(".", 1),
+                    domain,
+                    service,
                     {"entity_id": entity_id},
                     blocking=True,
                     context=user_input.context,
@@ -1728,9 +1741,13 @@ class AssistCanonicalizerConversationEntity(
             entry = registry.async_get(state.entity_id)
             if entry is not None and entry.disabled_by is not None:
                 continue
-            names = [state.name]
+            names = [state.name] if isinstance(state.name, str) else []
             if entry is not None:
-                names.extend([entry.name, entry.original_name, *(entry.aliases or [])])
+                names.extend(
+                    name
+                    for name in (entry.name, entry.original_name, *(entry.aliases or []))
+                    if isinstance(name, str)
+                )
             for name in names:
                 if not isinstance(name, str) or not name.strip():
                     continue
