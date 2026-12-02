@@ -1420,6 +1420,7 @@ async def test_recovery_handler_error_routes_to_fallback_agent() -> None:
 
     with (
         patch.object(CanonicalizerRuntime, "rank_with_dynamic_candidates", return_value=ranked),
+        patch.object(entity, "_fallback_named_entities", return_value={"light.kitchen"}),
         patch(
             "homeassistant.components.conversation.async_converse",
             AsyncMock(side_effect=[no_match, failed, fallback_result]),
@@ -1427,7 +1428,8 @@ async def test_recovery_handler_error_routes_to_fallback_agent() -> None:
     ):
         result = await entity._async_process_with_runtime(user_input)
 
-    assert result is fallback_result
+    assert result.response is fallback_result.response
+    assert result.conversation_id == user_input.conversation_id
     assert [call.args[1] for call in converse.await_args_list] == [
         "turn on kitchen light",
         "turn on kitchen lamp",
@@ -1890,6 +1892,7 @@ async def test_conversation_delegate_and_fallback_agent_logic() -> None:
     hass = MagicMock()
 
     hass.async_add_executor_job = AsyncMock(side_effect=_executor_job_returning_empty_build_index)
+    hass.data = {}
     entity.hass = hass
 
     user_input = MockConversationInput("tắt đèn bếp", "vi")
@@ -2548,7 +2551,7 @@ async def test_hotword_matched_bypasses_ranking_and_delegates_raw_text() -> None
     entity = AssistCanonicalizerConversationEntity(entry, runtime)
     entity.hass = MagicMock()
 
-    user_input = MockConversationInput("Jarvis what is the weather tomorrow", "en")
+    user_input = MockConversationInput("Jarvis turn off kitchen light", "en")
 
     with (
         patch.object(entity, "_delegate_text", AsyncMock(return_value="delegated")) as delegate,
@@ -2557,7 +2560,7 @@ async def test_hotword_matched_bypasses_ranking_and_delegates_raw_text() -> None
         res = await entity._async_process_with_runtime(user_input)
 
     assert res == "delegated"
-    delegate.assert_awaited_once_with("what is the weather tomorrow", user_input, primary=False)
+    delegate.assert_awaited_once_with("turn off kitchen light", user_input, primary=False)
     rank_mock.assert_not_called()
     assert runtime.diagnostics.last_fallback_reason == FallbackReason.HOTWORD_MATCHED
     assert runtime.diagnostics.execution_result == "hotword_fallback"
@@ -2606,7 +2609,7 @@ async def test_hotword_disabled_proceeds_to_standard_ranking() -> None:
     entity = AssistCanonicalizerConversationEntity(entry, runtime)
     entity.hass = MagicMock()
 
-    user_input = MockConversationInput("Jarvis what is the weather tomorrow", "en")
+    user_input = MockConversationInput("Jarvis turn off kitchen light", "en")
 
     with (
         patch.object(entity, "_delegate_raw_text", AsyncMock(return_value="raw_delegated")) as raw,
