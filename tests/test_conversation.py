@@ -1417,6 +1417,7 @@ async def test_recovery_handler_error_routes_to_fallback_agent() -> None:
     fallback_result = MagicMock()
     fallback_result.response.error_code = None
     user_input = MockConversationInput("turn kitchen light", "en")
+    fallback_result.conversation_id = user_input.conversation_id
 
     with (
         patch.object(CanonicalizerRuntime, "rank_with_dynamic_candidates", return_value=ranked),
@@ -1916,9 +1917,13 @@ async def test_conversation_delegate_and_fallback_agent_logic() -> None:
     # 5. Test actual delegate_raw_text calls conversation.async_converse
     entry.options = {ConfigKey.FALLBACK_AGENT_ID: "options_agent"}
     mock_result = MagicMock()
-    with patch(
-        "homeassistant.components.conversation.async_converse", AsyncMock(return_value=mock_result)
-    ) as mock_converse:
+    with (
+        patch.object(entity, "_fallback_named_entities", return_value={"light.kitchen"}),
+        patch(
+            "homeassistant.components.conversation.async_converse",
+            AsyncMock(return_value=mock_result),
+        ) as mock_converse,
+    ):
         res = await entity._delegate_raw_text(user_input)
         assert res.conversation_id == user_input.conversation_id
         assert res.response is not None
