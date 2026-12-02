@@ -846,7 +846,10 @@ class AssistCanonicalizerConversationEntity(
                 result = await schedule(active_length, service_off)
                 if not isinstance(result, dict) or result.get("status") != "scheduled":
                     raise ValueError(f"Lịch đảo trạng thái không được xác nhận: {result}")
-                created_timer_ids.append(result["timer_id"])
+                timer_id = result.get("timer_id")
+                if not isinstance(timer_id, str):
+                    raise ValueError(f"Thiếu timer_id trong phản hồi: {result}")
+                created_timer_ids.append(timer_id)
                 await self.hass.services.async_call(
                     *service_on.split(".", 1),
                     {"entity_id": entity_id},
@@ -859,11 +862,17 @@ class AssistCanonicalizerConversationEntity(
                     end_result = await schedule(delay + active_length, service_off)
                     if not isinstance(end_result, dict) or end_result.get("status") != "scheduled":
                         raise ValueError(f"Lịch kết thúc không được xác nhận: {end_result}")
-                    created_timer_ids.append(end_result["timer_id"])
+                    timer_id = end_result.get("timer_id")
+                    if not isinstance(timer_id, str):
+                        raise ValueError(f"Thiếu timer_id trong phản hồi: {end_result}")
+                    created_timer_ids.append(timer_id)
                 result = await schedule(delay, service_on)
                 if not isinstance(result, dict) or result.get("status") != "scheduled":
                     raise ValueError(f"Lịch bắt đầu không được xác nhận: {result}")
-                created_timer_ids.append(result["timer_id"])
+                timer_id = result.get("timer_id")
+                if not isinstance(timer_id, str):
+                    raise ValueError(f"Thiếu timer_id trong phản hồi: {result}")
+                created_timer_ids.append(timer_id)
         except Exception as err:
             _LOGGER.exception("Local timer scheduling failed")
             for timer_id in created_timer_ids:
