@@ -66,6 +66,14 @@ def apply_local_fixes(path: Path) -> None:
             "async def schedule(seconds: int, service: str) -> ServiceResponse | None:",
         ),
         (
+            "def _duration_seconds(text: str) -> int | None:\\n    text = text.strip()",
+            'def _duration_seconds(text: str) -> int | None:\\n    """Convert a Vietnamese duration phrase to seconds."""\\n    text = text.strip()',
+        ),
+        (
+            "async def schedule(seconds: int, service: str) -> ServiceResponse | None:\\n            return await self.hass.services.async_call(",
+            'async def schedule(seconds: int, service: str) -> ServiceResponse | None:\\n            """Create a persistent Pyscript timer for the target entity."""\\n            return await self.hass.services.async_call(',
+        ),
+        (
             """            if immediate:
                 # Schedule reversal first so the device is not left on without a timer.
                 result = await schedule(active_length, service_off)""",
