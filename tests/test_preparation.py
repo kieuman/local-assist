@@ -477,6 +477,7 @@ async def test_rebuild_and_index_clearing_cancels_preparation_tasks() -> None:
     runtime = CanonicalizerRuntime()
 
     async def dummy_coro() -> PreparationOutcome:
+        """Provide a long-running coroutine for cancellation tests."""
         await asyncio.sleep(100)
         return PreparationOutcome.SUCCESS
 
