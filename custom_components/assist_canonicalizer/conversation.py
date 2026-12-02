@@ -9,11 +9,11 @@ import hashlib
 import inspect
 import logging
 import re
-import unicodedata
 import time
-from datetime import timedelta
+import unicodedata
 from collections.abc import Generator, Mapping, Sequence
 from dataclasses import dataclass, fields, is_dataclass, replace
+from datetime import timedelta
 from functools import partial
 from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
@@ -76,24 +76,38 @@ from .utils import (
 _LOGGER = logging.getLogger(__name__)
 
 # Safety guard: a fuzzy match must never change an explicitly spoken floor.
-_FLOOR_WORDS = {"mot": 1, "hai": 2, "ba": 3, "bon": 4, "tu": 4,
-                "nam": 5, "sau": 6, "bay": 7, "tam": 8, "chin": 9,
-                "muoi": 10}
-_FLOOR_PATTERN = re.compile(r"\b(?:tang|lau|t)\s*[- ]?\s*(\d{1,2}|mot|hai|ba|bon|tu|nam|sau|bay|tam|chin|muoi)\b")
-_CONTROL_PATTERN = re.compile(r"\b(?:bat|tat|mo|dong|khoa|mo khoa|chuyen|tang|giam|dat|set|turn|switch)\b")
+_FLOOR_WORDS = {
+    "mot": 1,
+    "hai": 2,
+    "ba": 3,
+    "bon": 4,
+    "tu": 4,
+    "nam": 5,
+    "sau": 6,
+    "bay": 7,
+    "tam": 8,
+    "chin": 9,
+    "muoi": 10,
+}
+_FLOOR_PATTERN = re.compile(
+    r"\b(?:tang|lau|t)\s*[- ]?\s*(\d{1,2}|mot|hai|ba|bon|tu|nam|sau|bay|tam|chin|muoi)\b"
+)
+_CONTROL_PATTERN = re.compile(
+    r"\b(?:bat|tat|mo|dong|khoa|mo khoa|chuyen|tang|giam|dat|set|turn|switch)\b"
+)
 
 
 def _fold_vietnamese(text: str) -> str:
     """Fold accents for comparing floor identifiers, not device names."""
     text = text.lower().replace("đ", "d")
-    return "".join(c for c in unicodedata.normalize("NFD", text)
-                   if unicodedata.category(c) != "Mn")
+    return "".join(c for c in unicodedata.normalize("NFD", text) if unicodedata.category(c) != "Mn")
 
 
 def _explicit_floors(text: str) -> frozenset[int]:
     folded = _fold_vietnamese(text)
-    return frozenset(int(v) if v.isdigit() else _FLOOR_WORDS[v]
-                     for v in _FLOOR_PATTERN.findall(folded))
+    return frozenset(
+        int(v) if v.isdigit() else _FLOOR_WORDS[v] for v in _FLOOR_PATTERN.findall(folded)
+    )
 
 
 def _protected_floor_command(text: str) -> bool:
@@ -105,26 +119,58 @@ def _protected_floor_command(text: str) -> bool:
 # Empty disables search routing until configured.
 SEARCH_AGENT_ID = "conversation.gemini_3_5_flash_lite"
 
-_SEARCH_TOPIC = re.compile(r"\b(?:thoi tiet|du bao|tin tuc|ty gia|gia vang|gia xang|chung khoan|weather|news)\b")
-_SEARCH_PREFIX = re.compile(r"^(?:(?:hay|giup toi|cho toi|ban co the)\s+)*(?:tim kiem|tra cuu|tim hieu|giai thich|ke cho toi|dich|viet|tom tat|tai sao|vi sao|ai la|cai gi la|the nao la|what is|who is|why|how to)\b")
+_SEARCH_TOPIC = re.compile(
+    r"\b(?:thoi tiet|du bao|tin tuc|ty gia|gia vang|gia xang|chung khoan|weather|news)\b"
+)
+_SEARCH_PREFIX = re.compile(
+    r"^(?:(?:hay|giup toi|cho toi|ban co the)\s+)*(?:tim kiem|tra cuu|tim hieu|giai thich|ke cho toi|dich|viet|tom tat|tai sao|vi sao|ai la|cai gi la|the nao la|what is|who is|why|how to)\b"  # noqa: E501
+)
 _SEARCH_QUESTION = re.compile(r"\b(?:la gi|la ai|nhu the nao|bao nhieu|o dau|khi nao|nam nao)\s*$")
-_DEVICE_WORD = re.compile(r"\b(?:den|quat|dieu hoa|may lanh|nuoc nong|binh nong lanh|may suoi|robot|hut bui|cong tac|o cam|rem|cua|khoa|cam bien|thiet bi|trong nha|home assistant|hen gio|lich hen|nhiet do phong|do am phong)\b")
-_DEVICE_ACTION = re.compile(r"\b(?:bat|tat|mo|dong|khoa|chuyen|dieu khien|hen gio|huy lich|ve sinh|hut bui|lau nha|ve sac|ve dock|dung|tam dung|khoi dong|turn on|turn off)\b")
+_DEVICE_WORD = re.compile(
+    r"\b(?:den|quat|dieu hoa|may lanh|nuoc nong|binh nong lanh|may suoi|robot|hut bui|cong tac|o cam|rem|cua|khoa|cam bien|thiet bi|trong nha|home assistant|hen gio|lich hen|nhiet do phong|do am phong)\b"  # noqa: E501
+)
+_DEVICE_ACTION = re.compile(
+    r"\b(?:bat|tat|mo|dong|khoa|chuyen|dieu khien|hen gio|huy lich|ve sinh|hut bui|lau nha|ve sac|ve dock|dung|tam dung|khoi dong|turn on|turn off)\b"  # noqa: E501
+)
 
 
 def _is_search_query(text: str) -> bool:
     """Conservative local routing; uncertain requests keep the existing path."""
     folded = _fold_vietnamese(text).strip().rstrip("?!., ")
-    if not folded or _explicit_floors(text) or _DEVICE_WORD.search(folded) or _DEVICE_ACTION.search(folded):
+    if (
+        not folded
+        or _explicit_floors(text)
+        or _DEVICE_WORD.search(folded)
+        or _DEVICE_ACTION.search(folded)
+    ):
         return False
-    return bool(_SEARCH_TOPIC.search(folded) or _SEARCH_PREFIX.search(folded)
-                or _SEARCH_QUESTION.search(folded))
+    return bool(
+        _SEARCH_TOPIC.search(folded)
+        or _SEARCH_PREFIX.search(folded)
+        or _SEARCH_QUESTION.search(folded)
+    )
 
 
 # Explicit read-only queries: exact device names/aliases, no fuzzy execution.
-_STATUS_PREFIX = re.compile(r"^(?:(?:hay|giup toi|cho toi)\s+)*(?:kiem tra(?: trang thai)?|xem trang thai|trang thai(?: cua)?)\s+(.+)$")
-_STATUS_SUFFIX = re.compile(r"^(.+?)\s+(?:dang bat hay tat|dang mo hay dong|co dang bat khong|co bat khong|dang bat khong|bat hay tat|dang o trang thai nao|bao nhieu)$")
-_STATUS_DOMAINS = {"light", "switch", "fan", "climate", "cover", "lock", "binary_sensor", "sensor", "input_boolean", "vacuum", "media_player"}
+_STATUS_PREFIX = re.compile(
+    r"^(?:(?:hay|giup toi|cho toi)\s+)*(?:kiem tra(?: trang thai)?|xem trang thai|trang thai(?: cua)?)\s+(.+)$"  # noqa: E501
+)
+_STATUS_SUFFIX = re.compile(
+    r"^(.+?)\s+(?:dang bat hay tat|dang mo hay dong|co dang bat khong|co bat khong|dang bat khong|bat hay tat|dang o trang thai nao|bao nhieu)$"  # noqa: E501
+)
+_STATUS_DOMAINS = {
+    "light",
+    "switch",
+    "fan",
+    "climate",
+    "cover",
+    "lock",
+    "binary_sensor",
+    "sensor",
+    "input_boolean",
+    "vacuum",
+    "media_player",
+}
 
 
 def _status_target(text: str) -> str | None:
@@ -140,23 +186,27 @@ def _status_target(text: str) -> str | None:
 
 # Local on/off scheduler. Ambiguous requests never execute a device action.
 _LOCAL_TIMER_ACTION = re.compile(r"^(?P<action>bat|tat)\s+(?P<entity>.+)$")
-_LOCAL_TIME_AMOUNT = r"(?:(?P<hours>\d+)\s*(?:gio|tieng)\s*)?(?:(?P<minutes>\d+)\s*phut\s*)?(?:(?P<seconds>\d+)\s*giay\s*)?"
+_LOCAL_TIME_AMOUNT = r"(?:(?P<hours>\d+)\s*(?:gio|tieng)\s*)?(?:(?P<minutes>\d+)\s*phut\s*)?(?:(?P<seconds>\d+)\s*giay\s*)?"  # noqa: E501
 _LOCAL_REL = re.compile(r"^sau\s+" + _LOCAL_TIME_AMOUNT + r"(?:nua)?$")
 _LOCAL_HALF = re.compile(r"^sau\s+(?:nua\s+tieng|nua\s+gio)(?:\s+nua)?$")
-_LOCAL_AT = re.compile(r"^luc\s+(?P<hour>\d{1,2})\s*(?:gio|h|:)\s*(?P<minute>\d{1,2})?\s*(?:phut)?$")
+_LOCAL_AT = re.compile(
+    r"^luc\s+(?P<hour>\d{1,2})\s*(?:gio|h|:)\s*(?P<minute>\d{1,2})?\s*(?:phut)?$"
+)
 _LOCAL_FOR = re.compile(r"\s+trong\s+(?P<length>.+?)(?:\s+roi\s+(?:bat|tat)(?:\s+(?:lai|di))?)?$")
 
 
 def _duration_seconds(text: str) -> int | None:
     text = text.strip()
-    if text in {'nua tieng', 'nua gio'}:
+    if text in {"nua tieng", "nua gio"}:
         return 1800
     match = re.fullmatch(_LOCAL_TIME_AMOUNT, text)
     if match is None or not any(match.groupdict().values()):
         return None
-    seconds = (int(match.group('hours') or 0) * 3600
-               + int(match.group('minutes') or 0) * 60
-               + int(match.group('seconds') or 0))
+    seconds = (
+        int(match.group("hours") or 0) * 3600
+        + int(match.group("minutes") or 0) * 60
+        + int(match.group("seconds") or 0)
+    )
     return seconds if seconds > 0 else None
 
 
@@ -166,10 +216,10 @@ def _parse_local_timer(text: str) -> tuple[str, str, int, int | None, bool] | No
     active_length = None
     for_match = _LOCAL_FOR.search(folded)
     if for_match:
-        active_length = _duration_seconds(for_match.group('length'))
+        active_length = _duration_seconds(for_match.group("length"))
         if active_length is None:
             return None
-        folded = folded[:for_match.start()].strip()
+        folded = folded[: for_match.start()].strip()
     start_delay = 0
     scheduled = False
     for pattern in (_LOCAL_HALF, _LOCAL_REL, _LOCAL_AT):
@@ -177,18 +227,18 @@ def _parse_local_timer(text: str) -> tuple[str, str, int, int | None, bool] | No
         match = re.search(r"\s+(?:sau|luc)\s+.+$", folded)
         if match is None:
             continue
-        clause = folded[match.start():].strip()
+        clause = folded[match.start() :].strip()
         found = pattern.fullmatch(clause)
         if not found:
             continue
         scheduled = True
-        folded = folded[:match.start()].strip()
+        folded = folded[: match.start()].strip()
         if pattern is _LOCAL_HALF:
             start_delay = 1800
         elif pattern is _LOCAL_REL:
-            start_delay = _duration_seconds(clause[4:].removesuffix(' nua').strip()) or 0
+            start_delay = _duration_seconds(clause[4:].removesuffix(" nua").strip()) or 0
         else:
-            hour, minute = int(found.group('hour')), int(found.group('minute') or 0)
+            hour, minute = int(found.group("hour")), int(found.group("minute") or 0)
             if hour > 23 or minute > 59:
                 return None
             now = dt_util.now()
@@ -204,16 +254,28 @@ def _parse_local_timer(text: str) -> tuple[str, str, int, int | None, bool] | No
     command = _LOCAL_TIMER_ACTION.fullmatch(folded)
     if command is None:
         return None
-    return command.group('action'), command.group('entity'), start_delay, active_length, not scheduled
+    return (
+        command.group("action"),
+        command.group("entity"),
+        start_delay,
+        active_length,
+        not scheduled,
+    )
 
 
 def _timer_device_key(text: str) -> str:
     """Match full names, allowing only tầng N / TN spelling differences."""
     folded = _fold_vietnamese(text).strip()
-    folded = re.sub(r"\b(?:tang|lau)\s*(\d{1,2}|mot|hai|ba|bon|tu|nam|sau|bay|tam|chin|muoi)\b",
-                    lambda m: 't' + (m.group(1) if m.group(1).isdigit() else str(_FLOOR_WORDS[m.group(1)])), folded)
-    folded = re.sub(r"\bt\s+(\d{1,2}|mot|hai|ba|bon|tu|nam|sau|bay|tam|chin|muoi)\b",
-                    lambda m: 't' + (m.group(1) if m.group(1).isdigit() else str(_FLOOR_WORDS[m.group(1)])), folded)
+    folded = re.sub(
+        r"\b(?:tang|lau)\s*(\d{1,2}|mot|hai|ba|bon|tu|nam|sau|bay|tam|chin|muoi)\b",
+        lambda m: "t" + (m.group(1) if m.group(1).isdigit() else str(_FLOOR_WORDS[m.group(1)])),
+        folded,
+    )
+    folded = re.sub(
+        r"\bt\s+(\d{1,2}|mot|hai|ba|bon|tu|nam|sau|bay|tam|chin|muoi)\b",
+        lambda m: "t" + (m.group(1) if m.group(1).isdigit() else str(_FLOOR_WORDS[m.group(1)])),
+        folded,
+    )
     return re.sub(r"\s+", " ", folded)
 
 
@@ -596,18 +658,32 @@ class AssistCanonicalizerConversationEntity(
         status_result = self._try_local_status(hotword_stripped_text, user_input)
         if status_result is not None:
             return status_result
-        if _status_target(hotword_stripped_text) is not None and not _is_search_query(hotword_stripped_text):
+        if _status_target(hotword_stripped_text) is not None and not _is_search_query(
+            hotword_stripped_text
+        ):
             chat_log = self._get_active_chat_log()
             old_len = len(chat_log.content) if chat_log is not None else None
-            local_result = await self._delegate_with_capture(hotword_stripped_text, user_input, chat_log, old_len)
+            local_result = await self._delegate_with_capture(
+                hotword_stripped_text, user_input, chat_log, old_len
+            )
             if local_result is not None:
                 return local_result
-            return self._error_result(user_input, "Không xác định được thiết bị cần kiểm tra. Bạn hãy nói rõ tên thiết bị.")
-        if SEARCH_AGENT_ID and (_is_search_query(hotword_stripped_text) or (
-            (_SEARCH_PREFIX.search(_fold_vietnamese(hotword_stripped_text).strip())
-             or _SEARCH_QUESTION.search(_fold_vietnamese(hotword_stripped_text).strip().rstrip("?!., ")))
-            and not _DEVICE_ACTION.search(_fold_vietnamese(hotword_stripped_text))
-        )):
+            return self._error_result(
+                user_input,
+                "Không xác định được thiết bị cần kiểm tra. Bạn hãy nói rõ tên thiết bị.",
+            )
+        if SEARCH_AGENT_ID and (
+            _is_search_query(hotword_stripped_text)
+            or (
+                (
+                    _SEARCH_PREFIX.search(_fold_vietnamese(hotword_stripped_text).strip())
+                    or _SEARCH_QUESTION.search(
+                        _fold_vietnamese(hotword_stripped_text).strip().rstrip("?!., ")
+                    )
+                )
+                and not _DEVICE_ACTION.search(_fold_vietnamese(hotword_stripped_text))
+            )
+        ):
             # Try exact local intents first; never fuzzy-match a clear search query.
             chat_log = self._get_active_chat_log()
             old_len = len(chat_log.content) if chat_log is not None else None
@@ -631,9 +707,10 @@ class AssistCanonicalizerConversationEntity(
             return await self._delegate_text(hotword_stripped_text, user_input, primary=False)
 
         # Do not use the shortcut for floor-qualified device commands.
-        if not _protected_floor_command(user_input.text):
-            if shortcut_result := await self._async_try_assist_pipeline_shortcut(user_input):
-                return shortcut_result
+        if not _protected_floor_command(user_input.text) and (
+            shortcut_result := await self._async_try_assist_pipeline_shortcut(user_input)
+        ):
+            return shortcut_result
 
         language = normalize_language(user_input.language)
         index = await self._async_request_index(language)
@@ -655,7 +732,9 @@ class AssistCanonicalizerConversationEntity(
 
         return await self._async_execute_ranked_request(ranked_request, user_input)
 
-    def _try_local_status(self, text: str, user_input: ConversationInput) -> ConversationResult | None:
+    def _try_local_status(
+        self, text: str, user_input: ConversationInput
+    ) -> ConversationResult | None:
         """Read exact exposed entity state without invoking an LLM or a service."""
         target = _status_target(text)
         if target is None:
@@ -682,9 +761,20 @@ class AssistCanonicalizerConversationEntity(
             return None
         _LOGGER.info("[Router] LOCAL_STATUS matches=%d", len(matches))
         if len(matches) != 1:
-            return self._error_result(user_input, "Có nhiều thiết bị trùng tên. Bạn hãy nói rõ thiết bị cần kiểm tra.")
+            return self._error_result(
+                user_input, "Có nhiều thiết bị trùng tên. Bạn hãy nói rõ thiết bị cần kiểm tra."
+            )
         state = matches[0]
-        labels = {"on": "đang bật", "off": "đang tắt", "open": "đang mở", "closed": "đang đóng", "locked": "đang khóa", "unlocked": "đang mở khóa", "unavailable": "không khả dụng", "unknown": "chưa xác định"}
+        labels = {
+            "on": "đang bật",
+            "off": "đang tắt",
+            "open": "đang mở",
+            "closed": "đang đóng",
+            "locked": "đang khóa",
+            "unlocked": "đang mở khóa",
+            "unavailable": "không khả dụng",
+            "unknown": "chưa xác định",
+        }
         value = labels.get(state.state, state.state)
         if state.domain == "binary_sensor" and state.state in {"on", "off"}:
             value = "đang phát hiện" if state.state == "on" else "không phát hiện"
@@ -707,35 +797,44 @@ class AssistCanonicalizerConversationEntity(
         registry = entity_registry.async_get(self.hass)
         candidates: set[str] = set()
         for state in self.hass.states.async_all():
-            if state.domain not in {'switch', 'light', 'fan', 'input_boolean'}:
+            if state.domain not in {"switch", "light", "fan", "input_boolean"}:
                 continue
             entry = registry.async_get(state.entity_id)
-            if entry is not None and getattr(entry, 'disabled_by', None) is not None:
+            if entry is not None and getattr(entry, "disabled_by", None) is not None:
                 continue
             names = [state.name]
             if entry is not None:
                 names.extend([entry.name, entry.original_name])
-                names.extend(getattr(entry, 'aliases', []) or [])
-            if any(isinstance(name, str) and _timer_device_key(name) == requested_key
-                   for name in names):
+                names.extend(getattr(entry, "aliases", []) or [])
+            if any(
+                isinstance(name, str) and _timer_device_key(name) == requested_key for name in names
+            ):
                 candidates.add(state.entity_id)
         if len(candidates) != 1:
             return self._error_result(
                 user_input, f"Không tìm thấy duy nhất thiết bị '{requested}'. Không tạo lịch."
             )
         entity_id = next(iter(candidates))
-        if not self.hass.services.has_service('pyscript', 'devices_schedules_start'):
-            return self._error_result(user_input, 'Dịch vụ hẹn giờ Pyscript chưa sẵn sàng.')
-        service_on = 'homeassistant.turn_on' if action == 'bat' else 'homeassistant.turn_off'
-        service_off = 'homeassistant.turn_off' if action == 'bat' else 'homeassistant.turn_on'
+        if not self.hass.services.has_service("pyscript", "devices_schedules_start"):
+            return self._error_result(user_input, "Dịch vụ hẹn giờ Pyscript chưa sẵn sàng.")
+        service_on = "homeassistant.turn_on" if action == "bat" else "homeassistant.turn_off"
+        service_off = "homeassistant.turn_off" if action == "bat" else "homeassistant.turn_on"
 
         async def schedule(seconds: int, service: str) -> dict:
             return await self.hass.services.async_call(
-                'pyscript', 'devices_schedules_start',
-                {'target_entity': entity_id, 'duration_seconds': seconds,
-                 'actions': [{'action': service, 'target': {'entity_id': entity_id}, 'data': {}}],
-                 'dedupe_mode': 'none'},
-                blocking=True, return_response=True, context=user_input.context,
+                "pyscript",
+                "devices_schedules_start",
+                {
+                    "target_entity": entity_id,
+                    "duration_seconds": seconds,
+                    "actions": [
+                        {"action": service, "target": {"entity_id": entity_id}, "data": {}}
+                    ],
+                    "dedupe_mode": "none",
+                },
+                blocking=True,
+                return_response=True,
+                context=user_input.context,
             )
 
         created_timer_ids: list[str] = []
@@ -743,42 +842,50 @@ class AssistCanonicalizerConversationEntity(
             if immediate:
                 # Schedule reversal first so the device is not left on without a timer.
                 result = await schedule(active_length, service_off)
-                if not isinstance(result, dict) or result.get('status') != 'scheduled':
-                    raise ValueError(f'Lịch đảo trạng thái không được xác nhận: {result}')
-                created_timer_ids.append(result['timer_id'])
+                if not isinstance(result, dict) or result.get("status") != "scheduled":
+                    raise ValueError(f"Lịch đảo trạng thái không được xác nhận: {result}")
+                created_timer_ids.append(result["timer_id"])
                 await self.hass.services.async_call(
-                    *service_on.split('.', 1), {'entity_id': entity_id},
-                    blocking=True, context=user_input.context,
+                    *service_on.split(".", 1),
+                    {"entity_id": entity_id},
+                    blocking=True,
+                    context=user_input.context,
                 )
             else:
                 # Schedule the end action first, then the start action.
                 if active_length is not None:
                     end_result = await schedule(delay + active_length, service_off)
-                    if not isinstance(end_result, dict) or end_result.get('status') != 'scheduled':
-                        raise ValueError(f'Lịch kết thúc không được xác nhận: {end_result}')
-                    created_timer_ids.append(end_result['timer_id'])
+                    if not isinstance(end_result, dict) or end_result.get("status") != "scheduled":
+                        raise ValueError(f"Lịch kết thúc không được xác nhận: {end_result}")
+                    created_timer_ids.append(end_result["timer_id"])
                 result = await schedule(delay, service_on)
-                if not isinstance(result, dict) or result.get('status') != 'scheduled':
-                    raise ValueError(f'Lịch bắt đầu không được xác nhận: {result}')
-                created_timer_ids.append(result['timer_id'])
+                if not isinstance(result, dict) or result.get("status") != "scheduled":
+                    raise ValueError(f"Lịch bắt đầu không được xác nhận: {result}")
+                created_timer_ids.append(result["timer_id"])
         except Exception as err:
-            _LOGGER.exception('Local timer scheduling failed')
+            _LOGGER.exception("Local timer scheduling failed")
             for timer_id in created_timer_ids:
                 with contextlib.suppress(Exception):
                     await self.hass.services.async_call(
-                        'pyscript', 'devices_schedules_cancel', {'timer_id': timer_id},
-                        blocking=True, return_response=True, context=user_input.context,
+                        "pyscript",
+                        "devices_schedules_cancel",
+                        {"timer_id": timer_id},
+                        blocking=True,
+                        return_response=True,
+                        context=user_input.context,
                     )
-            return self._error_result(user_input, f'Không hoàn tất hẹn giờ: {err}')
+            return self._error_result(user_input, f"Không hoàn tất hẹn giờ: {err}")
 
         device_name = self.hass.states.get(entity_id).name
         if immediate:
-            message = f"Đã {'bật' if action == 'bat' else 'tắt'} {device_name}, sẽ đảo trạng thái sau {_format_duration_vi(active_length)}."
+            message = f"Đã {'bật' if action == 'bat' else 'tắt'} {device_name}, sẽ đảo trạng thái sau {_format_duration_vi(active_length)}."  # noqa: E501
         elif active_length is not None:
-            message = (f"Đã hẹn {'bật' if action == 'bat' else 'tắt'} {device_name} "
-                       f"sau {_format_duration_vi(delay)}, duy trì {_format_duration_vi(active_length)} rồi đảo trạng thái.")
+            message = (
+                f"Đã hẹn {'bật' if action == 'bat' else 'tắt'} {device_name} "
+                f"sau {_format_duration_vi(delay)}, duy trì {_format_duration_vi(active_length)} rồi đảo trạng thái."  # noqa: E501
+            )
         else:
-            message = f"Đã hẹn {'bật' if action == 'bat' else 'tắt'} {device_name} sau {_format_duration_vi(delay)}."
+            message = f"Đã hẹn {'bật' if action == 'bat' else 'tắt'} {device_name} sau {_format_duration_vi(delay)}."  # noqa: E501
         response = intent.IntentResponse(language=user_input.language)
         response.async_set_speech(message)
         return ConversationResult(response=response, conversation_id=user_input.conversation_id)
@@ -1075,12 +1182,18 @@ class AssistCanonicalizerConversationEntity(
         candidate = ranked_candidate.candidate
         rehydrated, _replacements = get_wildcard_rehydration(candidate, user_input.text)
         result = None if candidate.has_wildcard and rehydrated == candidate.text else rehydrated
-        if result is not None and _protected_floor_command(user_input.text):
+        if (
+            result is not None
+            and _protected_floor_command(user_input.text)
+            and _explicit_floors(result) != _explicit_floors(user_input.text)
+        ):
             # Reject candidates that omit, add, or change the requested floor.
-            if _explicit_floors(result) != _explicit_floors(user_input.text):
-                _LOGGER.warning("Canonicalizer blocked floor mismatch: input=%r candidate=%r",
-                                user_input.text, result)
-                result = None
+            _LOGGER.warning(
+                "Canonicalizer blocked floor mismatch: input=%r candidate=%r",
+                user_input.text,
+                result,
+            )
+            result = None
         if delegation_texts is not None:
             delegation_texts[ranked_candidate] = result
         return result
@@ -1400,8 +1513,10 @@ class AssistCanonicalizerConversationEntity(
         an LLM and must not be bypassed based on assumptions about local side effects.
         """
         if _protected_floor_command(user_input.text):
-            _LOGGER.warning("Canonicalizer blocked unsafe fallback for floor-qualified command: %r",
-                            user_input.text)
+            _LOGGER.warning(
+                "Canonicalizer blocked unsafe fallback for floor-qualified command: %r",
+                user_input.text,
+            )
             return self._error_result(
                 user_input,
                 "Không tìm thấy thiết bị phù hợp với số tầng đã yêu cầu. Không thực hiện lệnh.",
@@ -1551,16 +1666,22 @@ class AssistCanonicalizerConversationEntity(
     ) -> ConversationResult:
         """Use an isolated conversation so control history/tools are not reused."""
         agent_id = SEARCH_AGENT_ID.strip()
-        if (not agent_id.startswith("conversation.") or agent_id in {
-            self.entity_id, self._entry.entry_id,
-            self._fallback_agent_id(HOME_ASSISTANT_AGENT), HOME_ASSISTANT_AGENT,
-        }):
+        if not agent_id.startswith("conversation.") or agent_id in {
+            self.entity_id,
+            self._entry.entry_id,
+            self._fallback_agent_id(HOME_ASSISTANT_AGENT),
+            HOME_ASSISTANT_AGENT,
+        }:
             return self._error_result(user_input, "AI Search chưa được cấu hình đúng.")
         _LOGGER.info("[Router] AI_SEARCH agent=%s", agent_id)
         try:
             result = await conversation.async_converse(
-                self.hass, text, None, user_input.context,
-                language=user_input.language, agent_id=agent_id,
+                self.hass,
+                text,
+                None,
+                user_input.context,
+                language=user_input.language,
+                agent_id=agent_id,
                 device_id=user_input.device_id,
             )
         except Exception as err:
@@ -1571,14 +1692,16 @@ class AssistCanonicalizerConversationEntity(
         if isinstance(speech, str):
             cleaned = re.sub(
                 r"https?://googleusercontent\.com/card_content/\d+(?![\w/?#=&%-])",
-                "", speech,
+                "",
+                speech,
             )
             if cleaned != speech:
                 cleaned = re.sub(r"(?m)^[ \t]+$", "", cleaned).strip()
                 result.response.speech["plain"]["speech"] = cleaned
         # Keep the caller's conversation ID, not the isolated search session ID.
-        return ConversationResult(response=result.response,
-                                  conversation_id=user_input.conversation_id)
+        return ConversationResult(
+            response=result.response, conversation_id=user_input.conversation_id
+        )
 
     def _fallback_named_entities(self, text: str) -> set[str]:
         """Find exposed entities explicitly named in the utterance."""
@@ -1603,9 +1726,11 @@ class AssistCanonicalizerConversationEntity(
                 for match in re.finditer(r"(?<!\w)" + re.escape(alias) + r"(?!\w)", key):
                     matches.append((match.start(), match.end(), state.entity_id))
         # Prefer complete names over shorter aliases contained in them.
-        return {entity for start, end, entity in matches
-                if not any(a <= start and b >= end and (a < start or b > end)
-                           for a, b, _ in matches)}
+        return {
+            entity
+            for start, end, entity in matches
+            if not any(a <= start and b >= end and (a < start or b > end) for a, b, _ in matches)
+        }
 
     async def _delegate_text(
         self,
@@ -1618,22 +1743,38 @@ class AssistCanonicalizerConversationEntity(
         if not primary:
             folded = _fold_vietnamese(text).strip().rstrip("?!., ")
             # Explicit informational questions must never reach a control agent.
-            if (_SEARCH_PREFIX.search(folded) or _SEARCH_QUESTION.search(folded)) and not _DEVICE_ACTION.search(folded):
+            if (
+                _SEARCH_PREFIX.search(folded) or _SEARCH_QUESTION.search(folded)
+            ) and not _DEVICE_ACTION.search(folded):
                 return await self._async_delegate_search(text, user_input)
             targets = self._fallback_named_entities(text)
             if not targets:
-                if _DEVICE_WORD.search(folded) or _DEVICE_ACTION.search(folded) or _protected_floor_command(text):
-                    _LOGGER.warning("[Router] BLOCKED_AI_CONTROL: no explicit entity name: %r", text)
-                    return self._error_result(user_input, "Không xác định được tên thiết bị. Bạn hãy nói rõ tên thiết bị cần điều khiển.")
+                if (
+                    _DEVICE_WORD.search(folded)
+                    or _DEVICE_ACTION.search(folded)
+                    or _protected_floor_command(text)
+                ):
+                    _LOGGER.warning(
+                        "[Router] BLOCKED_AI_CONTROL: no explicit entity name: %r", text
+                    )
+                    return self._error_result(
+                        user_input,
+                        "Không xác định được tên thiết bị. Bạn hãy nói rõ tên thiết bị cần điều khiển.",  # noqa: E501
+                    )
                 return await self._async_delegate_search(text, user_input)
             if len(targets) != 1:
                 _LOGGER.warning("[Router] BLOCKED_AI_CONTROL: ambiguous targets: %r", text)
-                return self._error_result(user_input, "Có nhiều thiết bị phù hợp. Bạn hãy nói rõ tên thiết bị cần điều khiển.")
+                return self._error_result(
+                    user_input,
+                    "Có nhiều thiết bị phù hợp. Bạn hãy nói rõ tên thiết bị cần điều khiển.",
+                )
             _LOGGER.info("[Router] AI_CONTROL explicit target=%s", next(iter(targets)))
         agent_id = (
             HOME_ASSISTANT_AGENT if primary else self._fallback_agent_id(HOME_ASSISTANT_AGENT)
         )
-        _LOGGER.debug("[Router] %s agent=%s", "LOCAL_CONTROL" if primary else "AI_CONTROL", agent_id)
+        _LOGGER.debug(
+            "[Router] %s agent=%s", "LOCAL_CONTROL" if primary else "AI_CONTROL", agent_id
+        )
         optional_arguments = {
             argument: getattr(user_input, argument, None)
             for argument in CONVERSATION_INPUT_OPTIONAL_FIELDS
@@ -1822,4 +1963,3 @@ def _format_duration_vi(seconds):
         parts.append(f"{seconds} giây")
 
     return " ".join(parts) or "0 giây"
-
