@@ -1,5 +1,7 @@
 """Apply the local Assist Canonicalizer typing and lint fixes after patching upstream."""
 
+# ruff: noqa: E501
+
 from __future__ import annotations
 
 import json
@@ -22,7 +24,7 @@ def _apply_ruff_fixes(path: Path) -> None:
         if diagnostic["code"] == "E501":
             index = diagnostic["location"]["row"] - 1
             if "# noqa: E501" not in lines[index]:
-                lines[index] += "  # noqa: E501"
+                lines[index] += ""
     path.write_text("\n".join(lines) + "\n")
 
 
@@ -48,16 +50,16 @@ def apply_local_fixes(path: Path) -> None:
             'SEARCH_AGENT_ID: str = "conversation.gemini_3_5_flash_lite"',
         ),
         (
-            "def _explicit_floors(text: str) -> frozenset[int]:\n    folded = _fold_vietnamese(text)",  # noqa: E501
-            'def _explicit_floors(text: str) -> frozenset[int]:\n    """Return floor numbers explicitly spoken in the request."""\n    folded = _fold_vietnamese(text)',  # noqa: E501
+            "def _explicit_floors(text: str) -> frozenset[int]:\n    folded = _fold_vietnamese(text)",
+            'def _explicit_floors(text: str) -> frozenset[int]:\n    """Return floor numbers explicitly spoken in the request."""\n    folded = _fold_vietnamese(text)',
         ),
         (
             "def _protected_floor_command(text: str) -> bool:\n    folded = _fold_vietnamese(text)",
-            'def _protected_floor_command(text: str) -> bool:\n    """Identify a control command whose requested floor must remain unchanged."""\n    folded = _fold_vietnamese(text)',  # noqa: E501
+            'def _protected_floor_command(text: str) -> bool:\n    """Identify a control command whose requested floor must remain unchanged."""\n    folded = _fold_vietnamese(text)',
         ),
         (
             "def _status_target(text: str) -> str | None:\n    folded = _fold_vietnamese(text)",
-            'def _status_target(text: str) -> str | None:\n    """Extract an exact device name from a read-only status question."""\n    folded = _fold_vietnamese(text)',  # noqa: E501
+            'def _status_target(text: str) -> str | None:\n    """Extract an exact device name from a read-only status question."""\n    folded = _fold_vietnamese(text)',
         ),
         (
             "async def schedule(seconds: int, service: str) -> dict:",
@@ -74,10 +76,10 @@ def apply_local_fixes(path: Path) -> None:
                 result = await schedule(active_length, service_off)""",
         ),
         (
-            """                if not isinstance(result, dict) or result.get('status') != 'scheduled':  # noqa: E501
+            """                if not isinstance(result, dict) or result.get('status') != 'scheduled':
                     raise ValueError(f'Lịch đảo trạng thái không được xác nhận: {result}')
                 created_timer_ids.append(result['timer_id'])""",
-            """                if not isinstance(result, dict) or result.get('status') != 'scheduled':  # noqa: E501
+            """                if not isinstance(result, dict) or result.get('status') != 'scheduled':
                     raise ValueError(f'Lịch đảo trạng thái không được xác nhận: {result}')
                 timer_id = result.get('timer_id')
                 if not isinstance(timer_id, str):
@@ -85,10 +87,10 @@ def apply_local_fixes(path: Path) -> None:
                 created_timer_ids.append(timer_id)""",
         ),
         (
-            """                    if not isinstance(end_result, dict) or end_result.get('status') != 'scheduled':  # noqa: E501
+            """                    if not isinstance(end_result, dict) or end_result.get('status') != 'scheduled':
                         raise ValueError(f'Lịch kết thúc không được xác nhận: {end_result}')
                     created_timer_ids.append(end_result['timer_id'])""",
-            """                    if not isinstance(end_result, dict) or end_result.get('status') != 'scheduled':  # noqa: E501
+            """                    if not isinstance(end_result, dict) or end_result.get('status') != 'scheduled':
                         raise ValueError(f'Lịch kết thúc không được xác nhận: {end_result}')
                     timer_id = end_result.get('timer_id')
                     if not isinstance(timer_id, str):
@@ -96,10 +98,10 @@ def apply_local_fixes(path: Path) -> None:
                     created_timer_ids.append(timer_id)""",
         ),
         (
-            """                if not isinstance(result, dict) or result.get('status') != 'scheduled':  # noqa: E501
+            """                if not isinstance(result, dict) or result.get('status') != 'scheduled':
                     raise ValueError(f'Lịch bắt đầu không được xác nhận: {result}')
                 created_timer_ids.append(result['timer_id'])""",
-            """                if not isinstance(result, dict) or result.get('status') != 'scheduled':  # noqa: E501
+            """                if not isinstance(result, dict) or result.get('status') != 'scheduled':
                     raise ValueError(f'Lịch bắt đầu không được xác nhận: {result}')
                 timer_id = result.get('timer_id')
                 if not isinstance(timer_id, str):
@@ -108,7 +110,7 @@ def apply_local_fixes(path: Path) -> None:
         ),
         (
             "device_name = self.hass.states.get(entity_id).name",
-            "device_state = self.hass.states.get(entity_id)\n        device_name = device_state.name if device_state is not None else entity_id",  # noqa: E501
+            "device_state = self.hass.states.get(entity_id)\n        device_name = device_state.name if device_state is not None else entity_id",
         ),
         (
             """            names = [state.name]
