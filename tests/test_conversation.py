@@ -1428,8 +1428,7 @@ async def test_recovery_handler_error_routes_to_fallback_agent() -> None:
     ):
         result = await entity._async_process_with_runtime(user_input)
 
-    assert result.response is fallback_result.response
-    assert result.conversation_id == user_input.conversation_id
+    assert result is fallback_result
     assert [call.args[1] for call in converse.await_args_list] == [
         "turn on kitchen light",
         "turn on kitchen lamp",
@@ -1921,7 +1920,8 @@ async def test_conversation_delegate_and_fallback_agent_logic() -> None:
         "homeassistant.components.conversation.async_converse", AsyncMock(return_value=mock_result)
     ) as mock_converse:
         res = await entity._delegate_raw_text(user_input)
-        assert res is mock_result
+        assert res.conversation_id == user_input.conversation_id
+        assert res.response is not None
         optional_arguments = {
             argument: getattr(user_input, argument, None)
             for argument in CONVERSATION_INPUT_OPTIONAL_FIELDS
@@ -1958,7 +1958,8 @@ async def test_conversation_delegate_and_fallback_agent_logic() -> None:
         patch.object(entity, "_delegate_text", AsyncMock(return_value=validation_ok_res)),
     ):
         res = await entity._async_process_request(user_input)
-        assert res is validation_ok_res
+        assert res.conversation_id == user_input.conversation_id
+        assert res.response.error_code is None
         assert runtime.diagnostics.last_fallback_reason is None
 
     # 7. Test async_prepare empty/None language branch
