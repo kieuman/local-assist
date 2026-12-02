@@ -88,8 +88,9 @@ jobs:
           )
           path.write_text(source)
           PY
-          ruff format custom_components/assist_canonicalizer/conversation.py
+          ruff format .
           ruff check custom_components/assist_canonicalizer/conversation.py
+          ruff format --check .
 
       - name: Commit formatting
         run: |
