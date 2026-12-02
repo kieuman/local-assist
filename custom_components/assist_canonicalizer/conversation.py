@@ -26,7 +26,7 @@ from homeassistant.components.conversation.models import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import MATCH_ALL
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceResponse
 from homeassistant.helpers import intent
 from homeassistant.util import dt as dt_util
 
@@ -117,7 +117,7 @@ def _protected_floor_command(text: str) -> bool:
 
 # Set this to the entity_id of the dedicated conversation agent WITHOUT tools.
 # Empty disables search routing until configured.
-SEARCH_AGENT_ID = "conversation.gemini_3_5_flash_lite"
+SEARCH_AGENT_ID: str = "conversation.gemini_3_5_flash_lite"
 
 _SEARCH_TOPIC = re.compile(
     r"\b(?:thoi tiet|du bao|tin tuc|ty gia|gia vang|gia xang|chung khoan|weather|news)\b"
@@ -820,7 +820,7 @@ class AssistCanonicalizerConversationEntity(
         service_on = "homeassistant.turn_on" if action == "bat" else "homeassistant.turn_off"
         service_off = "homeassistant.turn_off" if action == "bat" else "homeassistant.turn_on"
 
-        async def schedule(seconds: int, service: str) -> dict:
+        async def schedule(seconds: int, service: str) -> ServiceResponse | None:
             return await self.hass.services.async_call(
                 "pyscript",
                 "devices_schedules_start",
@@ -841,6 +841,8 @@ class AssistCanonicalizerConversationEntity(
         try:
             if immediate:
                 # Schedule reversal first so the device is not left on without a timer.
+                if active_length is None:
+                    raise ValueError("Thiếu thời lượng đảo trạng thái.")
                 result = await schedule(active_length, service_off)
                 if not isinstance(result, dict) or result.get("status") != "scheduled":
                     raise ValueError(f"Lịch đảo trạng thái không được xác nhận: {result}")
@@ -876,7 +878,8 @@ class AssistCanonicalizerConversationEntity(
                     )
             return self._error_result(user_input, f"Không hoàn tất hẹn giờ: {err}")
 
-        device_name = self.hass.states.get(entity_id).name
+        device_state = self.hass.states.get(entity_id)
+        device_name = device_state.name if device_state is not None else entity_id
         if immediate:
             message = f"Đã {'bật' if action == 'bat' else 'tắt'} {device_name}, sẽ đảo trạng thái sau {_format_duration_vi(active_length)}."  # noqa: E501
         elif active_length is not None:
