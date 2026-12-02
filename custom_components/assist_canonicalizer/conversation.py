@@ -104,6 +104,7 @@ def _fold_vietnamese(text: str) -> str:
 
 
 def _explicit_floors(text: str) -> frozenset[int]:
+    """Return floor numbers explicitly spoken in the request."""
     folded = _fold_vietnamese(text)
     return frozenset(
         int(v) if v.isdigit() else _FLOOR_WORDS[v] for v in _FLOOR_PATTERN.findall(folded)
@@ -111,6 +112,7 @@ def _explicit_floors(text: str) -> frozenset[int]:
 
 
 def _protected_floor_command(text: str) -> bool:
+    """Identify a control command whose requested floor must remain unchanged."""
     folded = _fold_vietnamese(text)
     return bool(_explicit_floors(text) and _CONTROL_PATTERN.search(folded))
 
@@ -174,6 +176,7 @@ _STATUS_DOMAINS = {
 
 
 def _status_target(text: str) -> str | None:
+    """Extract an exact device name from a read-only status question."""
     folded = _fold_vietnamese(text).strip().rstrip("?!., ")
     match = _STATUS_PREFIX.fullmatch(folded) or _STATUS_SUFFIX.fullmatch(folded)
     if not match:
