@@ -109,14 +109,47 @@ jobs:
               "async def schedule(seconds: int, service: str) -> ServiceResponse | None:",
           )
           source = source.replace(
-              """        if immediate:
-                      # Schedule reversal first so the device is not left on without a timer.
-                      result = await schedule(active_length, service_off)""",
               """            if immediate:
-                          # Schedule reversal first so the device is not left on without a timer.
-                          if active_length is None:
-                              raise ValueError("Thiếu thời lượng đảo trạng thái.")
-                          result = await schedule(active_length, service_off)""",
+                  # Schedule reversal first so the device is not left on without a timer.
+                  result = await schedule(active_length, service_off)""",
+              """            if immediate:
+                  # Schedule reversal first so the device is not left on without a timer.
+                  if active_length is None:
+                      raise ValueError("Thiếu thời lượng đảo trạng thái.")
+                  result = await schedule(active_length, service_off)""",
+          )
+          source = source.replace(
+              """                if not isinstance(result, dict) or result.get('status') != 'scheduled':
+                    raise ValueError(f'Lịch đảo trạng thái không được xác nhận: {result}')
+                created_timer_ids.append(result['timer_id'])""",
+              """                if not isinstance(result, dict) or result.get('status') != 'scheduled':
+                    raise ValueError(f'Lịch đảo trạng thái không được xác nhận: {result}')
+                timer_id = result.get('timer_id')
+                if not isinstance(timer_id, str):
+                    raise ValueError(f'Thiếu timer_id trong phản hồi: {result}')
+                created_timer_ids.append(timer_id)""",
+          )
+          source = source.replace(
+              """                    if not isinstance(end_result, dict) or end_result.get('status') != 'scheduled':
+                        raise ValueError(f'Lịch kết thúc không được xác nhận: {end_result}')
+                    created_timer_ids.append(end_result['timer_id'])""",
+              """                    if not isinstance(end_result, dict) or end_result.get('status') != 'scheduled':
+                        raise ValueError(f'Lịch kết thúc không được xác nhận: {end_result}')
+                    timer_id = end_result.get('timer_id')
+                    if not isinstance(timer_id, str):
+                        raise ValueError(f'Thiếu timer_id trong phản hồi: {end_result}')
+                    created_timer_ids.append(timer_id)""",
+          )
+          source = source.replace(
+              """                if not isinstance(result, dict) or result.get('status') != 'scheduled':
+                    raise ValueError(f'Lịch bắt đầu không được xác nhận: {result}')
+                created_timer_ids.append(result['timer_id'])""",
+              """                if not isinstance(result, dict) or result.get('status') != 'scheduled':
+                    raise ValueError(f'Lịch bắt đầu không được xác nhận: {result}')
+                timer_id = result.get('timer_id')
+                if not isinstance(timer_id, str):
+                    raise ValueError(f'Thiếu timer_id trong phản hồi: {result}')
+                created_timer_ids.append(timer_id)""",
           )
           source = source.replace(
               "device_name = self.hass.states.get(entity_id).name",
