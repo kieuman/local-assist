@@ -97,6 +97,32 @@ jobs:
           path.write_text("\\n".join(lines) + "\\n")
           source = path.read_text()
           source = source.replace(
+              "from homeassistant.core import HomeAssistant\\n",
+              "from homeassistant.core import HomeAssistant, ServiceResponse\\n",
+          )
+          source = source.replace(
+              'SEARCH_AGENT_ID = "conversation.gemini_3_5_flash_lite"',
+              'SEARCH_AGENT_ID: str = "conversation.gemini_3_5_flash_lite"',
+          )
+          source = source.replace(
+              "async def schedule(seconds: int, service: str) -> dict:",
+              "async def schedule(seconds: int, service: str) -> ServiceResponse | None:",
+          )
+          source = source.replace(
+              """            if immediate:
+                          # Schedule reversal first so the device is not left on without a timer.
+                          result = await schedule(active_length, service_off)""",
+              """            if immediate:
+                          # Schedule reversal first so the device is not left on without a timer.
+                          if active_length is None:
+                              raise ValueError("Thiếu thời lượng đảo trạng thái.")
+                          result = await schedule(active_length, service_off)""",
+          )
+          source = source.replace(
+              "device_name = self.hass.states.get(entity_id).name",
+              "device_state = self.hass.states.get(entity_id)\\n        device_name = device_state.name if device_state is not None else entity_id",
+          )
+          source = source.replace(
               """        if not _protected_floor_command(user_input.text):
                       if shortcut_result := await self._async_try_assist_pipeline_shortcut(user_input):
                           return shortcut_result""",
