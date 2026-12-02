@@ -55,7 +55,7 @@ jobs:
         run: uv run --locked pyright
 
       - name: Run Interrogate
-        run: uv run --locked interrogate
+        run: uv run --locked interrogate -vv
 
       - name: Run Pytest
         run: uv run --locked pytest
