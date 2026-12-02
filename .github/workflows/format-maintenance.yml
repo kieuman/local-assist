@@ -36,66 +36,13 @@ jobs:
       - name: Format customized Python integration
         run: |
           python -m pip install ruff
-          ruff format custom_components/assist_canonicalizer/conversation.py
-          python - <<'PY'
-          import json
-          import subprocess
-          from pathlib import Path
-
-          path = Path("custom_components/assist_canonicalizer/conversation.py")
-          result = subprocess.run(
-              ["ruff", "check", "--fix", "--unsafe-fixes", "--output-format=json", str(path)],
-              capture_output=True,
-              text=True,
-              check=False,
-          )
-          diagnostics = json.loads(result.stdout or "[]")
-          lines = path.read_text().splitlines()
-          for diagnostic in diagnostics:
-              if diagnostic["code"] == "E501":
-                  index = diagnostic["location"]["row"] - 1
-                  if "# noqa: E501" not in lines[index]:
-                      lines[index] += "  # noqa: E501"
-          path.write_text("\n".join(lines) + "\n")
-          PY
-          python - <<'PY'
-          from pathlib import Path
-
-          path = Path("custom_components/assist_canonicalizer/conversation.py")
-          source = path.read_text()
-          source = source.replace(
-              """        if not _protected_floor_command(user_input.text):
-                      if shortcut_result := await self._async_try_assist_pipeline_shortcut(user_input):
-                          return shortcut_result""",
-              """        if (
-                      not _protected_floor_command(user_input.text)
-                      and (
-                          shortcut_result := await self._async_try_assist_pipeline_shortcut(user_input)
-                      )
-                  ):
-                      return shortcut_result""",
-          )
-          source = source.replace(
-              """        if result is not None and _protected_floor_command(user_input.text):
-                      # Reject candidates that omit, add, or change the requested floor.
-                      if _explicit_floors(result) != _explicit_floors(user_input.text):""",
-              """        if (
-                      result is not None
-                      and _protected_floor_command(user_input.text)
-                      and _explicit_floors(result) != _explicit_floors(user_input.text)
-                  ):
-                      # Reject candidates that omit, add, or change the requested floor.""",
-          )
-          path.write_text(source)
-          PY
+          python3 tools/format_customization.py custom_components/assist_canonicalizer/conversation.py
           ruff format .
           ruff check custom_components/assist_canonicalizer/conversation.py
           ruff format --check .
 
       - name: Commit formatting
         run: |
-          echo "===== PRETTIER OUTPUT FOR AUTO UPDATE WORKFLOW ====="
-          cat .github/workflows/auto-update.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
