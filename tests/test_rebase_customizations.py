@@ -45,9 +45,7 @@ def test_rebase_keeps_custom_search_agent_version_suffix(tmp_path: Path) -> None
         (custom_dir / filename).write_text(
             "first\nmiddle\nlocal-customization\nlast\n", encoding="utf-8"
         )
-        (upstream_dir / filename).write_text(
-            "upstream-first\nmiddle\nlast\n", encoding="utf-8"
-        )
+        (upstream_dir / filename).write_text("upstream-first\nmiddle\nlast\n", encoding="utf-8")
 
     base_manifest = {"version": "1.17.0", "domain": "assist_canonicalizer"}
     custom_manifest = {"version": "1.17.0.2", "domain": "assist_canonicalizer"}
