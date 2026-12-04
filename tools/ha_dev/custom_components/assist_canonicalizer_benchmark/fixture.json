@@ -140,7 +140,13 @@
       "key": "bathroom",
       "name": "Bathroom",
       "floor": "upper",
-      "aliases": ["Bath", "Badezimmer", "Salle de bain", "Badkamer", "Phòng tắm"]
+      "aliases": [
+        "Bath",
+        "Badezimmer",
+        "Salle de bain",
+        "Badkamer",
+        "Phòng tắm"
+      ]
     },
     {
       "key": "laundry",
