@@ -1691,15 +1691,21 @@ class AssistCanonicalizerConversationEntity(
     async def _async_delegate_search(
         self, text: str, user_input: ConversationInput
     ) -> ConversationResult:
-        """Use an isolated conversation so control history/tools are not reused."""
+        """Use Search Agent when available; otherwise preserve fallback-agent behavior."""
         agent_id = self._configured_search_agent_id()
+        fallback_agent_id = self._fallback_agent_id(HOME_ASSISTANT_AGENT)
         if not agent_id.startswith("conversation.") or agent_id in {
             self.entity_id,
             self._entry.entry_id,
-            self._fallback_agent_id(HOME_ASSISTANT_AGENT),
+            fallback_agent_id,
             HOME_ASSISTANT_AGENT,
         }:
-            return self._error_result(user_input, "AI Search chưa được cấu hình đúng.")
+            _LOGGER.warning(
+                "[Router] AI_SEARCH unavailable or conflicting; using fallback agent=%s",
+                fallback_agent_id,
+            )
+            return await self._async_delegate_fallback(text, user_input)
+
         _LOGGER.info("[Router] AI_SEARCH agent=%s", agent_id)
         try:
             result = await conversation.async_converse(
@@ -1712,8 +1718,13 @@ class AssistCanonicalizerConversationEntity(
                 device_id=user_input.device_id,
             )
         except Exception as err:
-            _LOGGER.warning("[Router] AI_SEARCH failed: %s", err)
-            return self._error_result(user_input, "Không thể kết nối AI Search.")
+            _LOGGER.warning(
+                "[Router] AI_SEARCH failed: %s; using fallback agent=%s",
+                err,
+                fallback_agent_id,
+            )
+            return await self._async_delegate_fallback(text, user_input)
+
         # Remove Gemini internal card placeholders from the spoken response only.
         speech = result.response.speech.get("plain", {}).get("speech")
         if isinstance(speech, str):
@@ -1729,6 +1740,31 @@ class AssistCanonicalizerConversationEntity(
         return ConversationResult(
             response=result.response, conversation_id=user_input.conversation_id
         )
+
+    async def _async_delegate_fallback(
+        self, text: str, user_input: ConversationInput
+    ) -> ConversationResult:
+        """Delegate directly to the configured fallback without re-entering Search routing."""
+        agent_id = self._fallback_agent_id(HOME_ASSISTANT_AGENT)
+        optional_arguments = {
+            argument: getattr(user_input, argument, None)
+            for argument in CONVERSATION_INPUT_OPTIONAL_FIELDS
+            if argument in _ASYNC_CONVERSE_PARAMETERS
+        }
+        try:
+            return await conversation.async_converse(
+                self.hass,
+                text,
+                user_input.conversation_id,
+                user_input.context,
+                language=user_input.language,
+                agent_id=agent_id,
+                device_id=user_input.device_id,
+                **optional_arguments,
+            )
+        except Exception as err:
+            _LOGGER.error("[Router] Fallback agent=%s failed: %s", agent_id, err)
+            return self._error_result(user_input, "Không thể kết nối AI Search hoặc trợ lý dự phòng.")
 
     def _fallback_named_entities(self, text: str) -> set[str]:
         """Find exposed entities explicitly named in the utterance."""
