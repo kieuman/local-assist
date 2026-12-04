@@ -260,11 +260,11 @@
       }
     },
     {
-      "query": "stp allume lumiere",
+      "query": "stpl alume lumiere",
       "language": "fr",
       "expected_intent": "HassTurnOn",
       "expected_canonical": "allume la lumière",
-      "category": "supported_filler",
+      "category": "complex_distortion",
       "expected_slots": {
         "name": "lumière"
       }
