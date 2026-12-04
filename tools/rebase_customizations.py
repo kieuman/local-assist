@@ -119,6 +119,7 @@ def rebase_customizations(
 
 
 def main() -> None:
+    """Run the three-way customization rebase from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--upstream-dir", type=Path, required=True)
     parser.add_argument("--custom-dir", type=Path, required=True)
