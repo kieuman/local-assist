@@ -11,6 +11,7 @@ from tools.rebase_customizations import _merge_text, rebase_customizations
 
 
 def test_three_way_merge_preserves_non_overlapping_upstream_and_local_changes() -> None:
+    """Preserve independent edits from upstream and the local fork."""
     base = "first\nshared\nlast\n"
     customized = "first\nshared\nlocal\nlast\n"
     upstream = "upstream-first\nshared\nlast\n"
@@ -21,6 +22,7 @@ def test_three_way_merge_preserves_non_overlapping_upstream_and_local_changes() 
 
 
 def test_three_way_merge_rejects_overlapping_changes() -> None:
+    """Reject overlapping edits instead of silently choosing one side."""
     base = "first\nshared\nlast\n"
     customized = "first\nlocal\nlast\n"
     upstream = "first\nupstream\nlast\n"
@@ -30,6 +32,7 @@ def test_three_way_merge_rejects_overlapping_changes() -> None:
 
 
 def test_rebase_keeps_custom_search_agent_version_suffix(tmp_path: Path) -> None:
+    """Advance the upstream version while retaining the local suffix."""
     base_dir = tmp_path / "base"
     custom_dir = tmp_path / "custom"
     upstream_dir = tmp_path / "upstream"
@@ -64,6 +67,7 @@ def test_rebase_keeps_custom_search_agent_version_suffix(tmp_path: Path) -> None
 
 
 def test_rebase_does_not_write_partial_results_on_conflict(tmp_path: Path) -> None:
+    """Leave every upstream file untouched when any customization conflicts."""
     base_dir = tmp_path / "base"
     custom_dir = tmp_path / "custom"
     upstream_dir = tmp_path / "upstream"
