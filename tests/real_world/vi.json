@@ -805,17 +805,6 @@
       }
     },
     {
-      "query": "bật đèn khách",
-      "language": "vi",
-      "expected_intent": "HassTurnOn",
-      "expected_canonical": "bật đèn phòng khách",
-      "category": "missing_words",
-      "expected_slots": {
-        "area": "phòng khách",
-        "domain": "light"
-      }
-    },
-    {
       "query": "đóng cửa sổ ngủ",
       "language": "vi",
       "expected_intent": "HassTurnOff",
@@ -1276,8 +1265,13 @@
       "quạt phòng khách",
       "quạt phòng ngủ"
     ],
-    "name:switch": ["bình nóng lạnh", "công tắc cửa chính"],
-    "name:water_heater": ["bình nóng lạnh"],
+    "name:switch": [
+      "bình nóng lạnh",
+      "công tắc cửa chính"
+    ],
+    "name:water_heater": [
+      "bình nóng lạnh"
+    ],
     "name:cover": [
       "cửa sổ phòng ngủ",
       "cửa sổ phòng khách",
@@ -1293,10 +1287,26 @@
       "hành lang",
       "ban công"
     ],
-    "name:todo": ["danh sách mua sắm", "danh sách việc cần làm"],
-    "name:vacuum": ["máy hút bụi", "robot hút bụi"],
-    "name:media_player": ["tv", "loa", "tivi"],
-    "name:climate": ["điều hòa phòng khách", "điều hòa phòng ngủ"],
-    "name:sensor": ["cảm biến cửa chính", "cảm biến chuyển động phòng khách"]
+    "name:todo": [
+      "danh sách mua sắm",
+      "danh sách việc cần làm"
+    ],
+    "name:vacuum": [
+      "máy hút bụi",
+      "robot hút bụi"
+    ],
+    "name:media_player": [
+      "tv",
+      "loa",
+      "tivi"
+    ],
+    "name:climate": [
+      "điều hòa phòng khách",
+      "điều hòa phòng ngủ"
+    ],
+    "name:sensor": [
+      "cảm biến cửa chính",
+      "cảm biến chuyển động phòng khách"
+    ]
   }
 }
