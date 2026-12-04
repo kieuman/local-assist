@@ -28,7 +28,7 @@ def _merge_text(base: str, customized: str, upstream: str, filename: str) -> str
         customized_path.write_text(customized, encoding="utf-8")
         base_path.write_text(base, encoding="utf-8")
         result = subprocess.run(
-            ["git", "merge-file", "--stdout", str(upstream_path), str(customized_path), str(base_path)],
+            ["git", "merge-file", "--stdout", str(upstream_path), str(base_path), str(customized_path)],
             check=False,
             capture_output=True,
             text=True,
