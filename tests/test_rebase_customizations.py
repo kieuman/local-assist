@@ -48,14 +48,15 @@ def test_rebase_keeps_custom_search_agent_version_suffix(tmp_path: Path) -> None
     base_manifest = {"version": "1.17.0", "domain": "assist_canonicalizer"}
     custom_manifest = {"version": "1.17.0.2", "domain": "assist_canonicalizer"}
     upstream_manifest = {"version": "1.18.0", "domain": "assist_canonicalizer"}
-    for directory, data in (
-        (base_dir, base_manifest),
-        (custom_dir, custom_manifest),
-        (upstream_dir, upstream_manifest),
-    ):
-        (directory / "manifest.json").write_text(
-            json.dumps(data, indent=2) + "\n", encoding="utf-8"
-        )
+    (base_dir / "manifest.json.base").write_text(
+        json.dumps(base_manifest, indent=2) + "\n", encoding="utf-8"
+    )
+    (custom_dir / "manifest.json").write_text(
+        json.dumps(custom_manifest, indent=2) + "\n", encoding="utf-8"
+    )
+    (upstream_dir / "manifest.json").write_text(
+        json.dumps(upstream_manifest, indent=2) + "\n", encoding="utf-8"
+    )
 
     rebase_customizations(upstream_dir, custom_dir, base_dir)
 
@@ -90,7 +91,7 @@ def test_rebase_does_not_write_partial_results_on_conflict(tmp_path: Path) -> No
             base = json.dumps({"version": "1.17.0"})
             custom = json.dumps({"version": "1.17.0.2"})
             upstream = json.dumps({"version": "1.17.0"})
-        (base_dir / filename).write_text(base, encoding="utf-8")
+        (base_dir / f"{filename}.base").write_text(base, encoding="utf-8")
         (custom_dir / filename).write_text(custom, encoding="utf-8")
         (upstream_dir / filename).write_text(upstream, encoding="utf-8")
 
