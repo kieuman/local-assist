@@ -63,6 +63,7 @@ def rebase_customizations(
         customized_text = customized_path.read_text(encoding="utf-8")
         upstream_text = upstream_path.read_text(encoding="utf-8")
 
+        version_suffix: str | None = None
         if filename == "manifest.json":
             base_data = json.loads(base_text)
             customized_data = json.loads(customized_text)
@@ -84,6 +85,7 @@ def rebase_customizations(
             base_text, customized_text, upstream_text, filename
         )
         if filename == "manifest.json":
+            assert version_suffix is not None
             merged_data = json.loads(merged_text)
             merged_data["version"] = str(upstream_data["version"]) + version_suffix
             merged_text = json.dumps(merged_data, indent=2) + "\n"
