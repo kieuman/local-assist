@@ -672,14 +672,7 @@ class AssistCanonicalizerConversationEntity(
                 user_input,
                 "Không xác định được thiết bị cần kiểm tra. Bạn hãy nói rõ tên thiết bị.",
             )
-        search_options = getattr(self._entry, "options", {}) or {}
-        search_data = getattr(self._entry, "data", {}) or {}
-        configured_search_agent = search_options.get(ConfigKey.SEARCH_AGENT_ID)
-        if configured_search_agent is None:
-            configured_search_agent = search_data.get(ConfigKey.SEARCH_AGENT_ID)
-        search_agent_enabled = isinstance(configured_search_agent, str) and bool(
-            configured_search_agent.strip()
-        )
+        search_agent_enabled = bool(self._configured_search_agent_id())
         if search_agent_enabled and (
             _is_search_query(hotword_stripped_text)
             or (
@@ -1699,12 +1692,7 @@ class AssistCanonicalizerConversationEntity(
         self, text: str, user_input: ConversationInput
     ) -> ConversationResult:
         """Use an isolated conversation so control history/tools are not reused."""
-        options = getattr(self._entry, "options", {}) or {}
-        data = getattr(self._entry, "data", {}) or {}
-        configured_agent = options.get(ConfigKey.SEARCH_AGENT_ID)
-        if configured_agent is None:
-            configured_agent = data.get(ConfigKey.SEARCH_AGENT_ID)
-        agent_id = configured_agent.strip() if isinstance(configured_agent, str) else ""
+        agent_id = self._configured_search_agent_id()
         if not agent_id.startswith("conversation.") or agent_id in {
             self.entity_id,
             self._entry.entry_id,
@@ -1786,9 +1774,12 @@ class AssistCanonicalizerConversationEntity(
         if not primary:
             folded = _fold_vietnamese(text).strip().rstrip("?!., ")
             # Explicit informational questions must never reach a control agent.
+            search_agent_enabled = bool(self._configured_search_agent_id())
             if (
-                _SEARCH_PREFIX.search(folded) or _SEARCH_QUESTION.search(folded)
-            ) and not _DEVICE_ACTION.search(folded):
+                search_agent_enabled
+                and (_SEARCH_PREFIX.search(folded) or _SEARCH_QUESTION.search(folded))
+                and not _DEVICE_ACTION.search(folded)
+            ):
                 return await self._async_delegate_search(text, user_input)
             targets = self._fallback_named_entities(text)
             if not targets:
@@ -1804,7 +1795,9 @@ class AssistCanonicalizerConversationEntity(
                         user_input,
                         "Không xác định được tên thiết bị. Bạn hãy nói rõ tên thiết bị cần điều khiển.",  # noqa: E501
                     )
-                return await self._async_delegate_search(text, user_input)
+                if search_agent_enabled:
+                    return await self._async_delegate_search(text, user_input)
+                # With Search Agent disabled, continue to the configured fallback agent.
             if len(targets) != 1:
                 _LOGGER.warning("[Router] BLOCKED_AI_CONTROL: ambiguous targets: %r", text)
                 return self._error_result(
@@ -1951,6 +1944,15 @@ class AssistCanonicalizerConversationEntity(
             last_item.content = stripped_text
         except Exception as err:
             _LOGGER.warning("Unable to update non-dataclass item content: %s", err)
+
+    def _configured_search_agent_id(self) -> str:
+        """Return the configured Search Agent ID, honoring an explicit Disabled option."""
+        options = getattr(self._entry, "options", {}) or {}
+        data = getattr(self._entry, "data", {}) or {}
+        configured = options.get(ConfigKey.SEARCH_AGENT_ID)
+        if configured is None:
+            configured = data.get(ConfigKey.SEARCH_AGENT_ID)
+        return configured.strip() if isinstance(configured, str) else ""
 
     def _fallback_agent_id(self, default_agent_id: str) -> str:
         """Return a configured fallback agent without allowing self-forwarding."""
