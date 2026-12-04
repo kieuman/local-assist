@@ -72,6 +72,21 @@ jobs:
               "$RUNNER_TEMP/upstream-base/$file"
           done
 
+      - name: Prepare normalized three-way merge inputs
+        if: steps.upstream.outputs.update == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/rebase-base"
+          for file in config_flow.py const.py conversation.py manifest.json normalization.py; do
+            cp "patches/upstream-base/$file" "$RUNNER_TEMP/rebase-base/$file"
+          done
+
+          python3 -m pip install --quiet ruff==0.17.6
+          python3 tools/format_customization.py "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer/conversation.py"
+          python3 tools/format_customization.py "$RUNNER_TEMP/rebase-base/conversation.py"
+          ruff format "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer"
+          ruff format "$RUNNER_TEMP/rebase-base"
+
       - name: Rebase local customizations onto upstream
         if: steps.upstream.outputs.update == 'true'
         env:
@@ -82,16 +97,13 @@ jobs:
           python3 tools/rebase_customizations.py \
             --upstream-dir "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer" \
             --custom-dir custom_components/assist_canonicalizer \
-            --base-dir patches/upstream-base
+            --base-dir "$RUNNER_TEMP/rebase-base"
 
           echo "Successfully merged local customizations onto upstream $VERSION"
 
       - name: Format customized integration
         if: steps.upstream.outputs.update == 'true'
         run: |
-          python3 -m pip install --quiet ruff
-          FILE="$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer/conversation.py"
-          python3 tools/format_customization.py "$FILE"
           ruff format "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer"
           ruff check "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer"
           ruff format --check "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer"
