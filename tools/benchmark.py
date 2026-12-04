@@ -1588,8 +1588,31 @@ def _conversation_trace_observation(
             matching.append((trace, async_process_data))
 
     if not matching:
+        available: list[dict[str, Any]] = []
+        for trace in traces:
+            events = trace.get("events")
+            if not isinstance(events, list):
+                continue
+            for event in events:
+                if not isinstance(event, dict) or event.get("event_type") != "async_process":
+                    continue
+                data = event.get("data")
+                if isinstance(data, dict):
+                    available.append(
+                        {
+                            "trace_id": trace.get("id"),
+                            "agent_id": data.get("agent_id"),
+                            "conversation_id": data.get("conversation_id"),
+                            "text_sha256": (
+                                hashlib.sha256(data["text"].encode()).hexdigest()
+                                if isinstance(data.get("text"), str)
+                                else None
+                            ),
+                        }
+                    )
         raise BenchmarkError(
-            f"No request-correlated Home Assistant Default Agent trace for {conversation_id}"
+            f"No request-correlated Home Assistant Default Agent trace for {conversation_id}; "
+            f"available async_process traces={available!r}"
         )
 
     attempts: list[Mapping[str, Any]] = []
