@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - ".github/workflows/auto-update.yml"
+      - "tools/rebase_customizations.py"
+      - "patches/upstream-1.17.0/**"
   schedule:
     - cron: "0 */6 * * *"
   workflow_dispatch:
@@ -60,18 +62,19 @@ jobs:
             https://github.com/luuquangvu/assist-canonicalizer.git \
             "$RUNNER_TEMP/upstream"
 
-      - name: Apply custom patch
+      - name: Rebase local customizations onto upstream
         if: steps.upstream.outputs.update == 'true'
+        env:
+          VERSION: ${{ steps.upstream.outputs.version }}
         run: |
           set -euo pipefail
 
-          TARGET="$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer"
+          python3 tools/rebase_customizations.py \
+            --upstream-dir "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer" \
+            --custom-dir custom_components/assist_canonicalizer \
+            --base-dir patches/upstream-1.17.0
 
-          patch --dry-run --batch --forward --fuzz=0 \
-            -p1 -d "$TARGET" < patches/custom.patch
-
-          patch --batch --forward --fuzz=0 \
-            -p1 -d "$TARGET" < patches/custom.patch
+          echo "Successfully merged local customizations onto upstream $VERSION"
 
       - name: Format customized integration
         if: steps.upstream.outputs.update == 'true'
@@ -80,18 +83,28 @@ jobs:
           FILE="$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer/conversation.py"
           python3 tools/format_customization.py "$FILE"
           ruff format "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer"
-          ruff check "$FILE"
+          ruff check "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer"
           ruff format --check "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer"
 
-      - name: Validate Python
+      - name: Validate Python and manifest
         if: steps.upstream.outputs.update == 'true'
         run: |
+          set -euo pipefail
           python3 -m compileall -q \
             "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer"
+          python3 -m json.tool \
+            "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer/manifest.json" >/dev/null
+          grep -q 'SEARCH_AGENT_ID' \
+            "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer/const.py"
+          grep -q '_configured_search_agent_id' \
+            "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer/conversation.py"
+          grep -q 'SEARCH_AGENT_ID' \
+            "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer/config_flow.py"
 
       - name: Update integration files
         if: steps.upstream.outputs.update == 'true'
         run: |
+          set -euo pipefail
           rsync -a --delete \
             --exclude='__pycache__/' \
             "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer/" \
@@ -122,5 +135,4 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$(git rev-parse HEAD)" \
             --title "Local Assist $VERSION" \
-            --notes "Upstream Assist Canonicalizer $VERSION with local custom patches."
-
+            --notes "Upstream Assist Canonicalizer $VERSION with three-way merged local customizations."
