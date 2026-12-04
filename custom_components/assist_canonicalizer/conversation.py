@@ -1693,9 +1693,9 @@ class AssistCanonicalizerConversationEntity(
         """Use an isolated conversation so control history/tools are not reused."""
         options = getattr(self._entry, "options", {}) or {}
         data = getattr(self._entry, "data", {}) or {}
-        configured_agent = options.get(ConfigKey.SEARCH_AGENT_ID) or data.get(
-            ConfigKey.SEARCH_AGENT_ID
-        )
+        configured_agent = options.get(ConfigKey.SEARCH_AGENT_ID)
+        if configured_agent is None:
+            configured_agent = data.get(ConfigKey.SEARCH_AGENT_ID)
         agent_id = configured_agent.strip() if isinstance(configured_agent, str) else ""
         if not agent_id.startswith("conversation.") or agent_id in {
             self.entity_id,
