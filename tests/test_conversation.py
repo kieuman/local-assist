@@ -1872,6 +1872,17 @@ async def test_conversation_resolves_updated_options_without_reload() -> None:
     assert second_request is not None
     assert (second_request.min_confidence, second_request.min_margin) == (0.80, 0.10)
     assert entity._fallback_agent_id("default") == "second_agent"
+
+    # Search Agent selection is live, and an explicit Disabled option wins over legacy data.
+    assert entity._configured_search_agent_id() == ""
+    entry.data[ConfigKey.SEARCH_AGENT_ID] = "conversation.legacy_search"
+    entry.options[ConfigKey.SEARCH_AGENT_ID] = "conversation.selected_search"
+    assert entity._configured_search_agent_id() == "conversation.selected_search"
+    entry.options[ConfigKey.SEARCH_AGENT_ID] = ""
+    assert entity._configured_search_agent_id() == ""
+    entry.options = {}
+    assert entity._configured_search_agent_id() == "conversation.legacy_search"
+
     assert [(call.args[-2], call.args[-1]) for call in rank.await_args_list] == [
         (0.60, 0.05),
         (0.80, 0.10),
