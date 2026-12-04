@@ -92,10 +92,30 @@ def _config_schema(
     """Return config schema for fallback agent and confidence options."""
     defaults = defaults or {}
     fallback_default = str(defaults.get(ConfigKey.FALLBACK_AGENT_ID, "") or HOME_ASSISTANT_AGENT)
+    search_default = str(
+        defaults.get(ConfigKey.SEARCH_AGENT_ID, "conversation.gemini_3_5_flash_lite") or ""
+    )
     raw_hotword = defaults.get(ConfigKey.HOTWORD, DEFAULT_HOTWORD)
     hotword_default = normalize_hotword_list(raw_hotword)
     return vol.Schema(
         {
+            vol.Optional(
+                ConfigKey.SEARCH_AGENT_ID.value,
+                default=search_default,
+            ): SelectSelector(
+                SelectSelectorConfig(
+                    options=[
+                        {"value": k, "label": v}
+                        for k, v in _search_agent_choices(
+                            hass,
+                            search_default,
+                            exclude_agent_id,
+                            fallback_default,
+                        ).items()
+                    ],
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
+            ),
             vol.Optional(
                 ConfigKey.FALLBACK_AGENT_ID.value,
                 default=fallback_default,
@@ -173,6 +193,28 @@ def _fallback_agent_choices(
     ):
         choices[current_agent_id] = f"Unavailable agent ({current_agent_id})"
     return choices
+
+
+def _search_agent_choices(
+    hass: HomeAssistant,
+    current_agent_id: str,
+    exclude_agent_id: str | None,
+    fallback_agent_id: str,
+) -> dict[str, str]:
+    """Return dedicated search agents, excluding the configured fallback."""
+    choices = {"": "Disabled"}
+    choices.update(
+        {
+            agent_id: label
+            for agent_id, label in _available_fallback_agents(
+                hass, exclude_agent_id
+            ).items()
+            if agent_id.startswith("conversation.") and agent_id != fallback_agent_id
+        }
+    )
+    if current_agent_id and current_agent_id not in choices:
+        choices[current_agent_id] = f"Unavailable or conflicting agent ({current_agent_id})"
+    return dict(sorted(choices.items(), key=lambda item: (item[0] != "", item[1].casefold())))
 
 
 def _entity_is_excluded(entity: object, agent_id: str, exclude_agent_id: str | None) -> bool:
