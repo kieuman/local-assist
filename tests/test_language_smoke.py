@@ -1,4 +1,4 @@
-"""Tests for the generated all-language compatibility-smoke manifest."""
+"""Tests for the Vietnamese managed-live compatibility-smoke manifest."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ pytestmark = pytest.mark.skipif(
 
 
 def test_accuracy_gated_language_manifest_is_explicit() -> None:
-    """Keep corpus-backed accuracy claims limited to the reviewed five languages."""
+    """Keep corpus-backed accuracy claims limited to Vietnamese."""
     assert {"vi"} == ACCURACY_GATED_LANGUAGES
 
 
