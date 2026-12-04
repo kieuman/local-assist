@@ -57,7 +57,7 @@ def _merge_text(base: str, customized: str, upstream: str, filename: str) -> str
 def _replace_manifest_version(content: str, version: str) -> str:
     """Replace only the manifest version while preserving upstream formatting."""
     updated, count = re.subn(
-        r'("version"\\s*:\\s*")[^"]+(")',
+        r'("version"\s*:\s*")[^"]+(")',
         lambda match: f"{match.group(1)}{version}{match.group(2)}",
         content,
         count=1,
