@@ -67,7 +67,7 @@ def test_rebase_keeps_custom_search_agent_version_suffix(tmp_path: Path) -> None
     for filename in filenames:
         content = (upstream_dir / filename).read_text(encoding="utf-8")
         assert "local-customization" in content
-        assert "upstream-update" in content
+        assert "upstream-first" in content
 
     manifest = json.loads((upstream_dir / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["version"] == "1.18.0.2"
