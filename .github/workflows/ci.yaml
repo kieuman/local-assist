@@ -54,7 +54,7 @@ jobs:
           python tools/rebase_customizations.py \
             --upstream-dir "$TARGET" \
             --custom-dir custom_components/assist_canonicalizer \
-            --base-dir patches/upstream-1.17.0
+            --base-dir patches/upstream-base
 
           for file in config_flow.py const.py conversation.py manifest.json normalization.py; do
             cmp "custom_components/assist_canonicalizer/$file" "$TARGET/$file"
