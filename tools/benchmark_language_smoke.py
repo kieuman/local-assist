@@ -94,14 +94,11 @@ def build_language_smoke_commands(
 ) -> tuple[LanguageSmokeCommand, ...]:
     """Return deterministic HassTurnOn grammar samples for selected installed languages."""
     installed_languages = tuple(home_assistant_intents.get_languages())
-    selected_languages = (
-        installed_languages if languages is None else tuple(sorted(set(languages)))
-    )
+    selected_languages = installed_languages if languages is None else tuple(sorted(set(languages)))
     missing_languages = set(selected_languages) - set(installed_languages)
     if missing_languages:
         raise ValueError(
-            "Requested smoke languages are not installed: "
-            + ", ".join(sorted(missing_languages))
+            "Requested smoke languages are not installed: " + ", ".join(sorted(missing_languages))
         )
     commands: list[LanguageSmokeCommand] = []
     for language in selected_languages:
