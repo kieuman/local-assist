@@ -85,15 +85,17 @@ def rebase_customizations(
         upstream_text = upstream_path.read_text(encoding="utf-8")
 
         version_suffix: str | None = None
+        upstream_version: str | None = None
         if filename == "manifest.json":
             base_data = json.loads(base_text)
             customized_data = json.loads(customized_text)
             upstream_data = json.loads(upstream_text)
+            upstream_version = str(upstream_data["version"])
             base_version = str(base_data["version"])
             customized_version = str(customized_data["version"])
             if not customized_version.startswith(base_version):
                 raise RuntimeError(
-                    "Customized manifest version must extend the pinned upstream base "
+                    "Customized manifest version must extend the current upstream merge base "
                     f"version {base_version!r}; got {customized_version!r}"
                 )
             version_suffix = customized_version[len(base_version) :]
@@ -104,8 +106,9 @@ def rebase_customizations(
         merged_text = _merge_text(base_text, customized_text, upstream_text, filename)
         if filename == "manifest.json":
             assert version_suffix is not None
+            assert upstream_version is not None
             merged_text = _replace_manifest_version(
-                merged_text, str(upstream_data["version"]) + version_suffix
+                merged_text, upstream_version + version_suffix
             )
             json.loads(merged_text)
         merged[filename] = merged_text
