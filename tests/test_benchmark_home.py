@@ -27,7 +27,7 @@ from tools.ha_dev.custom_components.assist_canonicalizer_benchmark.climate impor
 
 FIXTURE_PATH = Path("tools/ha_dev/custom_components/assist_canonicalizer_benchmark/fixture.json")
 CONFIG_PATH = Path("tools/ha_dev/configuration.yaml")
-EXPECTED_FINGERPRINT = "f63468a726b289243ca9ff6b0e387f8e470bc5c0c5239b051e2846cd93cbf9e8"
+EXPECTED_FINGERPRINT = "d4d700fe74111516b79e3eee048304075e8546483733a1c15683c3cd81f125e4"
 EXPECTED_DOMAIN_COUNTS = {
     "alarm_control_panel": 1,
     "binary_sensor": 3,
@@ -244,7 +244,7 @@ def test_live_trace_correlation_uses_the_final_default_agent_attempt() -> None:
                     "event_type": "async_process",
                     "data": {
                         "conversation_id": "request-1",
-                        "agent_id": "conversation.home_assistant",
+                        "agent_id": "01M90AZJ5DKPAMMY45P1EBDXAN",
                         "text": "turn on living room light",
                     },
                 },

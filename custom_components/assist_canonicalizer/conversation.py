@@ -117,10 +117,6 @@ def _protected_floor_command(text: str) -> bool:
     return bool(_explicit_floors(text) and _CONTROL_PATTERN.search(folded))
 
 
-# Set this to the entity_id of the dedicated conversation agent WITHOUT tools.
-# Empty disables search routing until configured.
-SEARCH_AGENT_ID: str = "conversation.gemini_3_5_flash_lite"
-
 _SEARCH_TOPIC = re.compile(
     r"\b(?:thoi tiet|du bao|tin tuc|ty gia|gia vang|gia xang|chung khoan|weather|news)\b"
 )
@@ -676,7 +672,8 @@ class AssistCanonicalizerConversationEntity(
                 user_input,
                 "Không xác định được thiết bị cần kiểm tra. Bạn hãy nói rõ tên thiết bị.",
             )
-        if SEARCH_AGENT_ID and (
+        search_agent_enabled = bool(self._configured_search_agent_id())
+        if search_agent_enabled and (
             _is_search_query(hotword_stripped_text)
             or (
                 (
@@ -1694,15 +1691,21 @@ class AssistCanonicalizerConversationEntity(
     async def _async_delegate_search(
         self, text: str, user_input: ConversationInput
     ) -> ConversationResult:
-        """Use an isolated conversation so control history/tools are not reused."""
-        agent_id = SEARCH_AGENT_ID.strip()
+        """Use Search Agent when available; otherwise preserve fallback-agent behavior."""
+        agent_id = self._configured_search_agent_id()
+        fallback_agent_id = self._fallback_agent_id(HOME_ASSISTANT_AGENT)
         if not agent_id.startswith("conversation.") or agent_id in {
             self.entity_id,
             self._entry.entry_id,
-            self._fallback_agent_id(HOME_ASSISTANT_AGENT),
+            fallback_agent_id,
             HOME_ASSISTANT_AGENT,
         }:
-            return self._error_result(user_input, "AI Search chưa được cấu hình đúng.")
+            _LOGGER.warning(
+                "[Router] AI_SEARCH unavailable or conflicting; using fallback agent=%s",
+                fallback_agent_id,
+            )
+            return await self._async_delegate_fallback(text, user_input)
+
         _LOGGER.info("[Router] AI_SEARCH agent=%s", agent_id)
         try:
             result = await conversation.async_converse(
@@ -1715,8 +1718,13 @@ class AssistCanonicalizerConversationEntity(
                 device_id=user_input.device_id,
             )
         except Exception as err:
-            _LOGGER.warning("[Router] AI_SEARCH failed: %s", err)
-            return self._error_result(user_input, "Không thể kết nối AI Search.")
+            _LOGGER.warning(
+                "[Router] AI_SEARCH failed: %s; using fallback agent=%s",
+                err,
+                fallback_agent_id,
+            )
+            return await self._async_delegate_fallback(text, user_input)
+
         # Remove Gemini internal card placeholders from the spoken response only.
         speech = result.response.speech.get("plain", {}).get("speech")
         if isinstance(speech, str):
@@ -1732,6 +1740,33 @@ class AssistCanonicalizerConversationEntity(
         return ConversationResult(
             response=result.response, conversation_id=user_input.conversation_id
         )
+
+    async def _async_delegate_fallback(
+        self, text: str, user_input: ConversationInput
+    ) -> ConversationResult:
+        """Delegate directly to the configured fallback without re-entering Search routing."""
+        agent_id = self._fallback_agent_id(HOME_ASSISTANT_AGENT)
+        optional_arguments = {
+            argument: getattr(user_input, argument, None)
+            for argument in CONVERSATION_INPUT_OPTIONAL_FIELDS
+            if argument in _ASYNC_CONVERSE_PARAMETERS
+        }
+        try:
+            return await conversation.async_converse(
+                self.hass,
+                text,
+                user_input.conversation_id,
+                user_input.context,
+                language=user_input.language,
+                agent_id=agent_id,
+                device_id=user_input.device_id,
+                **optional_arguments,
+            )
+        except Exception as err:
+            _LOGGER.error("[Router] Fallback agent=%s failed: %s", agent_id, err)
+            return self._error_result(
+                user_input, "Không thể kết nối AI Search hoặc trợ lý dự phòng."
+            )
 
     def _fallback_named_entities(self, text: str) -> set[str]:
         """Find exposed entities explicitly named in the utterance."""
@@ -1776,10 +1811,13 @@ class AssistCanonicalizerConversationEntity(
         """Delegate text to a Home Assistant conversation agent."""
         if not primary:
             folded = _fold_vietnamese(text).strip().rstrip("?!., ")
-            # Explicit informational questions must never reach a control agent.
+            # Use the dedicated Search Agent for informational requests when configured.
+            search_agent_enabled = bool(self._configured_search_agent_id())
             if (
-                _SEARCH_PREFIX.search(folded) or _SEARCH_QUESTION.search(folded)
-            ) and not _DEVICE_ACTION.search(folded):
+                search_agent_enabled
+                and (_SEARCH_PREFIX.search(folded) or _SEARCH_QUESTION.search(folded))
+                and not _DEVICE_ACTION.search(folded)
+            ):
                 return await self._async_delegate_search(text, user_input)
             targets = self._fallback_named_entities(text)
             if not targets:
@@ -1795,14 +1833,17 @@ class AssistCanonicalizerConversationEntity(
                         user_input,
                         "Không xác định được tên thiết bị. Bạn hãy nói rõ tên thiết bị cần điều khiển.",  # noqa: E501
                     )
-                return await self._async_delegate_search(text, user_input)
-            if len(targets) != 1:
+                if search_agent_enabled:
+                    return await self._async_delegate_search(text, user_input)
+                # With Search Agent disabled, continue to the configured fallback agent.
+            if targets and len(targets) != 1:
                 _LOGGER.warning("[Router] BLOCKED_AI_CONTROL: ambiguous targets: %r", text)
                 return self._error_result(
                     user_input,
                     "Có nhiều thiết bị phù hợp. Bạn hãy nói rõ tên thiết bị cần điều khiển.",
                 )
-            _LOGGER.info("[Router] AI_CONTROL explicit target=%s", next(iter(targets)))
+            if targets:
+                _LOGGER.info("[Router] AI_CONTROL explicit target=%s", next(iter(targets)))
         agent_id = (
             HOME_ASSISTANT_AGENT if primary else self._fallback_agent_id(HOME_ASSISTANT_AGENT)
         )
@@ -1942,6 +1983,15 @@ class AssistCanonicalizerConversationEntity(
             last_item.content = stripped_text
         except Exception as err:
             _LOGGER.warning("Unable to update non-dataclass item content: %s", err)
+
+    def _configured_search_agent_id(self) -> str:
+        """Return the configured Search Agent ID, honoring an explicit Disabled option."""
+        options = getattr(self._entry, "options", {}) or {}
+        data = getattr(self._entry, "data", {}) or {}
+        configured = options.get(ConfigKey.SEARCH_AGENT_ID)
+        if configured is None:
+            configured = data.get(ConfigKey.SEARCH_AGENT_ID)
+        return configured.strip() if isinstance(configured, str) else ""
 
     def _fallback_agent_id(self, default_agent_id: str) -> str:
         """Return a configured fallback agent without allowing self-forwarding."""

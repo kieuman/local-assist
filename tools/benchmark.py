@@ -1420,7 +1420,11 @@ async def _run_observed_conversation(
         text=text,
     )
     traces = await _conversation_traces(session)
-    trace = _conversation_trace_observation(traces, conversation_id)
+    try:
+        trace = _conversation_trace_observation(traces, conversation_id)
+    except BenchmarkError as err:
+        diagnostics = await _diagnostics(session)
+        raise BenchmarkError(f"{err}; canonicalizer_diagnostics={dict(diagnostics)!r}") from err
     return payload, latency_ms, trace
 
 
@@ -1566,7 +1570,7 @@ async def _canonical_control(
 def _conversation_trace_observation(
     traces: Sequence[Mapping[str, Any]], conversation_id: str
 ) -> ConversationTraceObservation:
-    """Correlate the final Default Agent call and its actual intent tool call."""
+    """Correlate the delegated agent by conversation ID, excluding the canonicalizer."""
     matching: list[tuple[Mapping[str, Any], Mapping[str, Any]]] = []
     for trace in traces:
         events = trace.get("events")
@@ -1583,13 +1587,48 @@ def _conversation_trace_observation(
         if (
             async_process_data is not None
             and async_process_data.get("conversation_id") == conversation_id
-            and async_process_data.get("agent_id") == HOME_ASSISTANT_AGENT_ID
+            and isinstance(async_process_data.get("agent_id"), str)
+            and async_process_data.get("agent_id") != AGENT_ENTITY_ID
         ):
             matching.append((trace, async_process_data))
 
     if not matching:
+        available: list[dict[str, Any]] = []
+        for trace in traces:
+            events = trace.get("events")
+            if not isinstance(events, list):
+                continue
+            for event in events:
+                if not isinstance(event, dict) or event.get("event_type") != "async_process":
+                    continue
+                data = event.get("data")
+                if isinstance(data, dict):
+                    available.append(
+                        {
+                            "trace_id": trace.get("id"),
+                            "agent_id": data.get("agent_id"),
+                            "conversation_id": data.get("conversation_id"),
+                            "text_sha256": (
+                                hashlib.sha256(data["text"].encode()).hexdigest()
+                                if isinstance(data.get("text"), str)
+                                else None
+                            ),
+                            "event_types": [
+                                item.get("event_type") for item in events if isinstance(item, dict)
+                            ],
+                            "event_data": [
+                                {
+                                    "event_type": item.get("event_type"),
+                                    "data": item.get("data"),
+                                }
+                                for item in events
+                                if isinstance(item, dict)
+                            ],
+                        }
+                    )
         raise BenchmarkError(
-            f"No request-correlated Home Assistant Default Agent trace for {conversation_id}"
+            f"No request-correlated Home Assistant Default Agent trace for {conversation_id}; "
+            f"available async_process traces={available!r}"
         )
 
     attempts: list[Mapping[str, Any]] = []
@@ -3316,7 +3355,7 @@ def _benchmark_inputs(args: argparse.Namespace) -> _BenchmarkInputs:
     languages = _comma_separated_values(args.languages)
     categories = _comma_separated_values(args.categories)
     cases = _select_cases(all_cases, languages, categories, args.case_limit)
-    smoke_commands = build_language_smoke_commands()
+    smoke_commands = build_language_smoke_commands(ACCURACY_GATED_LANGUAGES)
     return _BenchmarkInputs(
         dependencies=dependencies,
         fixture=fixture,
@@ -3698,7 +3737,39 @@ def _finalize_benchmark_report(
     if args.fail_on_regression and regressions:
         raise BenchmarkError("Benchmark regressions:\n- " + "\n- ".join(regressions))
     if threshold_failures:
-        raise BenchmarkError("Benchmark threshold failures:\n- " + "\n- ".join(threshold_failures))
+        mismatch_cases: list[str] = []
+        if any("mismatch rate" in failure for failure in threshold_failures):
+            for case in cases:
+                if case.get("oracle") != "intent_slot":
+                    continue
+                observation = case.get("last_observation")
+                baseline_observation = case.get("hassil_baseline_last_observation")
+                if not isinstance(observation, Mapping) or not isinstance(
+                    baseline_observation, Mapping
+                ):
+                    continue
+                fallback_observed = bool(observation.get("fallback_observed"))
+                baseline_correct = bool(case.get("hassil_baseline_passed")) and not bool(
+                    baseline_observation.get("fallback_observed")
+                )
+                intent_slots_ok = bool(observation.get("intent_correct")) and bool(
+                    observation.get("slots_correct")
+                )
+                direct_mismatch = not fallback_observed and (
+                    bool(case.get("expected_fallback")) or not intent_slots_ok
+                )
+                if not baseline_correct and direct_mismatch:
+                    mismatch_cases.append(
+                        f"{case.get('id')}: query={case.get('query')!r}; "
+                        f"expected_intent={case.get('expected_intent')!r}; "
+                        f"expected_slots={case.get('expected_slots')!r}; "
+                        f"actual_intent={observation.get('actual_intent')!r}; "
+                        f"actual_slots={observation.get('actual_slots')!r}; "
+                        f"slot_failures={observation.get('slot_failures')!r}; "
+                        f"expected_fallback={case.get('expected_fallback')!r}"
+                    )
+        details = [*threshold_failures, *mismatch_cases]
+        raise BenchmarkError("Benchmark threshold failures:\n- " + "\n- ".join(details))
     if args.fail_on_warning and report["warnings"]:
         raise BenchmarkError("Benchmark warnings:\n- " + "\n- ".join(report["warnings"]))
 

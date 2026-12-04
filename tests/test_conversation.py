@@ -1872,6 +1872,17 @@ async def test_conversation_resolves_updated_options_without_reload() -> None:
     assert second_request is not None
     assert (second_request.min_confidence, second_request.min_margin) == (0.80, 0.10)
     assert entity._fallback_agent_id("default") == "second_agent"
+
+    # Search Agent selection is live, and an explicit Disabled option wins over legacy data.
+    assert entity._configured_search_agent_id() == ""
+    entry.data[ConfigKey.SEARCH_AGENT_ID] = "conversation.legacy_search"
+    entry.options[ConfigKey.SEARCH_AGENT_ID] = "conversation.selected_search"
+    assert entity._configured_search_agent_id() == "conversation.selected_search"
+    entry.options[ConfigKey.SEARCH_AGENT_ID] = ""
+    assert entity._configured_search_agent_id() == ""
+    entry.options = {}
+    assert entity._configured_search_agent_id() == "conversation.legacy_search"
+
     assert [(call.args[-2], call.args[-1]) for call in rank.await_args_list] == [
         (0.60, 0.05),
         (0.80, 0.10),
@@ -3681,3 +3692,64 @@ async def test_hotword_only_input_with_active_chat_log() -> None:
     assert res == "delegated"
     delegate.assert_awaited_once_with("Jarvis", user_input, primary=False)
     assert mock_chat_log.content[0].content == "Jarvis"
+
+
+@pytest.mark.asyncio
+async def test_search_agent_failure_delegates_to_fallback_agent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A missing Search Agent must not terminate the request before fallback."""
+    entry = MagicMock()
+    entry.entry_id = "test_entry"
+    entry.options = {
+        ConfigKey.SEARCH_AGENT_ID: "conversation.missing_search",
+    }
+    entry.data = {}
+    entity = AssistCanonicalizerConversationEntity(entry, CanonicalizerRuntime())
+    entity.hass = MagicMock()
+    user_input = MockConversationInput("thời tiết Hà Nội hôm nay", "vi")
+    fallback_result = MagicMock()
+    converse = AsyncMock(
+        side_effect=[ValueError("Agent conversation.missing_search not found"), fallback_result]
+    )
+    monkeypatch.setattr(conversation_platform.conversation, "async_converse", converse)
+
+    result = await entity._async_delegate_search(user_input.text, user_input)
+
+    assert result is fallback_result
+    assert converse.await_count == 2
+    search_call = converse.await_args_list[0]
+    fallback_call = converse.await_args_list[1]
+    assert search_call.kwargs["agent_id"] == "conversation.missing_search"
+    assert search_call.args[2] is None
+    assert fallback_call.kwargs["agent_id"] == HOME_ASSISTANT_AGENT
+    assert fallback_call.args[2] == user_input.conversation_id
+
+
+@pytest.mark.asyncio
+async def test_search_agent_uses_isolated_conversation_when_available(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A configured Search Agent receives an isolated conversation session."""
+    entry = MagicMock()
+    entry.entry_id = "test_entry"
+    entry.options = {
+        ConfigKey.SEARCH_AGENT_ID: "conversation.search",
+    }
+    entry.data = {}
+    entity = AssistCanonicalizerConversationEntity(entry, CanonicalizerRuntime())
+    entity.hass = MagicMock()
+    user_input = MockConversationInput("tra cứu tỷ giá", "vi")
+    search_result = MagicMock()
+    converse = AsyncMock(return_value=search_result)
+    monkeypatch.setattr(conversation_platform.conversation, "async_converse", converse)
+
+    result = await entity._async_delegate_search(user_input.text, user_input)
+
+    assert result.response is search_result.response
+    assert result.conversation_id == user_input.conversation_id
+    converse.assert_awaited_once()
+    search_call = converse.await_args
+    assert search_call is not None
+    assert search_call.kwargs["agent_id"] == "conversation.search"
+    assert search_call.args[2] is None

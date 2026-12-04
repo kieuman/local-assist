@@ -198,6 +198,15 @@ def test_config_schema_hotword_normalization_and_defaults(monkeypatch: pytest.Mo
     assert res_default["enable_hotword"] is False
     assert res_default["hotword"] == []
     assert res_default["hotword_min_confidence"] == 0.85
+    # The options schema retains the historical default for existing installations.
+    assert res_default["search_agent_id"] == "conversation.gemini_3_5_flash_lite"
+
+    # Fresh config setup explicitly opts out of an unavailable default agent.
+    schema_disabled = _config_schema(
+        cast(HomeAssistant, hass),
+        {"search_agent_id": ""},
+    )
+    assert schema_disabled({})["search_agent_id"] == ""
 
     # 2. String hotword default is normalized to list
     schema_str = _config_schema(

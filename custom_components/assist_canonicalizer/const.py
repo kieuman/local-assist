@@ -11,6 +11,7 @@ class ConfigKey(StrEnum):
     """Configuration keys for Assist Canonicalizer."""
 
     FALLBACK_AGENT_ID = "fallback_agent_id"
+    SEARCH_AGENT_ID = "search_agent_id"
     MIN_CONFIDENCE = "min_confidence"
     MIN_MARGIN = "min_margin"
     ENABLE_HOTWORD = "enable_hotword"

@@ -810,6 +810,7 @@
       "expected_intent": "HassTurnOn",
       "expected_canonical": "bật đèn phòng khách",
       "category": "missing_words",
+      "expected_fallback": true,
       "expected_slots": {
         "area": "phòng khách",
         "domain": "light"

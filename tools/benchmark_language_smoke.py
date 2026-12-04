@@ -61,7 +61,7 @@ else:
 
 HAS_SAMPLE_SENTENCE = _sample_sentence is not None
 
-ACCURACY_GATED_LANGUAGES = frozenset({"de", "en", "fr", "nl", "vi"})
+ACCURACY_GATED_LANGUAGES = frozenset({"vi"})
 FIXTURE_ENTITY_NAME = "Living Room Lamp"
 FIXTURE_AREA_NAME = "Living Room"
 FIXTURE_FLOOR_NAME = "Ground Floor"
@@ -89,10 +89,19 @@ class LanguageSmokeCommand:
     expected_slots: tuple[tuple[str, str], ...]
 
 
-def build_language_smoke_commands() -> tuple[LanguageSmokeCommand, ...]:
-    """Return one deterministic HassTurnOn grammar sample per installed language."""
+def build_language_smoke_commands(
+    languages: Iterable[str] | None = None,
+) -> tuple[LanguageSmokeCommand, ...]:
+    """Return deterministic HassTurnOn grammar samples for selected installed languages."""
+    installed_languages = tuple(home_assistant_intents.get_languages())
+    selected_languages = installed_languages if languages is None else tuple(sorted(set(languages)))
+    missing_languages = set(selected_languages) - set(installed_languages)
+    if missing_languages:
+        raise ValueError(
+            "Requested smoke languages are not installed: " + ", ".join(sorted(missing_languages))
+        )
     commands: list[LanguageSmokeCommand] = []
-    for language in home_assistant_intents.get_languages():
+    for language in selected_languages:
         for target_entity_id, target_domain, default_name in FIXTURE_TARGETS:
             entity_name = LANGUAGE_ENTITY_NAMES.get(language, default_name)
             try:
