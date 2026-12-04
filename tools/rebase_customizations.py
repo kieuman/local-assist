@@ -29,7 +29,14 @@ def _merge_text(base: str, customized: str, upstream: str, filename: str) -> str
         customized_path.write_text(customized, encoding="utf-8")
         base_path.write_text(base, encoding="utf-8")
         result = subprocess.run(
-            ["git", "merge-file", "--stdout", str(upstream_path), str(base_path), str(customized_path)],
+            [
+                "git",
+                "merge-file",
+                "--stdout",
+                str(upstream_path),
+                str(base_path),
+                str(customized_path),
+            ],
             check=False,
             capture_output=True,
             text=True,
@@ -92,17 +99,15 @@ def rebase_customizations(
             version_suffix = customized_version[len(base_version) :]
             if not version_suffix:
                 raise RuntimeError("Customized manifest version suffix is missing")
-            customized_data["version"] = base_version
-            customized_text = json.dumps(customized_data, indent=2) + "\n"
+            customized_text = _replace_manifest_version(customized_text, base_version)
 
-        merged_text = _merge_text(
-            base_text, customized_text, upstream_text, filename
-        )
+        merged_text = _merge_text(base_text, customized_text, upstream_text, filename)
         if filename == "manifest.json":
             assert version_suffix is not None
-            merged_data = json.loads(merged_text)
-            merged_data["version"] = str(upstream_data["version"]) + version_suffix
-            merged_text = json.dumps(merged_data, indent=2) + "\n"
+            merged_text = _replace_manifest_version(
+                merged_text, str(upstream_data["version"]) + version_suffix
+            )
+            json.loads(merged_text)
         merged[filename] = merged_text
 
     # Do not partially update the integration if any file conflicts.
