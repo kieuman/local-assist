@@ -128,7 +128,7 @@ jobs:
         run: |
           set -euo pipefail
           for file in config_flow.py const.py conversation.py manifest.json normalization.py; do
-            cp "$RUNNER_TEMP/upstream-base/$file" "patches/upstream-base/$file"
+            cp "$RUNNER_TEMP/upstream-base/$file" "patches/upstream-base/$file.base"
           done
 
       - name: Update integration files
