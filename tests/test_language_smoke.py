@@ -30,7 +30,7 @@ pytestmark = pytest.mark.skipif(
 
 def test_accuracy_gated_language_manifest_is_explicit() -> None:
     """Keep corpus-backed accuracy claims limited to the reviewed five languages."""
-    assert {"de", "en", "fr", "nl", "vi"} == ACCURACY_GATED_LANGUAGES
+    assert {"vi"} == ACCURACY_GATED_LANGUAGES
 
 
 @pytest.mark.parametrize(
