@@ -156,4 +156,3 @@ def test_accuracy_gated_language_preserves_script_forming_marks() -> None:
         )
 
         assert normalized_marks == expected_marks, command.language
-
