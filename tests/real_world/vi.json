@@ -805,7 +805,7 @@
       }
     },
     {
-      "query": "bật quạt nhà tắm",
+      "query": "bật đèn khách",
       "language": "vi",
       "expected_intent": "HassTurnOn",
       "expected_canonical": "bật đèn phòng khách",
