@@ -12,13 +12,13 @@ from tools.rebase_customizations import _merge_text, rebase_customizations
 
 def test_three_way_merge_preserves_non_overlapping_upstream_and_local_changes() -> None:
     """Preserve independent edits from upstream and the local fork."""
-    base = "first\nshared\nlast\n"
-    customized = "first\nshared\nlocal\nlast\n"
-    upstream = "upstream-first\nshared\nlast\n"
+    base = "first\nmiddle\nlast\n"
+    customized = "first\nmiddle\nlocal\nlast\n"
+    upstream = "upstream-first\nmiddle\nlast\n"
 
     merged = _merge_text(base, customized, upstream, "example.py")
 
-    assert merged == "upstream-first\nshared\nlocal\nlast\n"
+    assert merged == "upstream-first\nmiddle\nlocal\nlast\n"
 
 
 def test_three_way_merge_rejects_overlapping_changes() -> None:
@@ -91,7 +91,7 @@ def test_rebase_does_not_write_partial_results_on_conflict(tmp_path: Path) -> No
             base = json.dumps({"version": "1.17.0"})
             custom = json.dumps({"version": "1.17.0.2"})
             upstream = json.dumps({"version": "1.17.0"})
-        (base_dir / f"{filename}.base").write_text(base, encoding="utf-8")
+        (base_dir / filename).write_text(base, encoding="utf-8")
         (custom_dir / filename).write_text(custom, encoding="utf-8")
         (upstream_dir / filename).write_text(upstream, encoding="utf-8")
 
