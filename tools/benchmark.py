@@ -3354,7 +3354,11 @@ def _benchmark_inputs(args: argparse.Namespace) -> _BenchmarkInputs:
     languages = _comma_separated_values(args.languages)
     categories = _comma_separated_values(args.categories)
     cases = _select_cases(all_cases, languages, categories, args.case_limit)
-    smoke_commands = build_language_smoke_commands()
+    smoke_commands = tuple(
+        command
+        for command in build_language_smoke_commands()
+        if command.language in ACCURACY_GATED_LANGUAGES
+    )
     return _BenchmarkInputs(
         dependencies=dependencies,
         fixture=fixture,
