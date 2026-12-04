@@ -206,9 +206,7 @@ def _search_agent_choices(
     choices.update(
         {
             agent_id: label
-            for agent_id, label in _available_fallback_agents(
-                hass, exclude_agent_id
-            ).items()
+            for agent_id, label in _available_fallback_agents(hass, exclude_agent_id).items()
             if agent_id.startswith("conversation.") and agent_id != fallback_agent_id
         }
     )
