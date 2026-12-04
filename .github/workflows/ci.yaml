@@ -49,14 +49,26 @@ jobs:
             https://github.com/luuquangvu/assist-canonicalizer.git \
             "$RUNNER_TEMP/upstream"
 
+      - name: Prepare normalized three-way merge inputs
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/rebase-base"
+          for file in config_flow.py const.py conversation.py manifest.json normalization.py; do
+            cp "patches/upstream-base/$file" "$RUNNER_TEMP/rebase-base/$file"
+          done
+
+          python -m pip install --quiet ruff==0.17.6
+          TARGET="$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer"
+          python tools/format_customization.py "$TARGET/conversation.py"
+          python tools/format_customization.py "$RUNNER_TEMP/rebase-base/conversation.py"
+          ruff format "$TARGET"
+          ruff format "$RUNNER_TEMP/rebase-base"
+
       - name: Rebase and verify every customization
         run: |
           set -euo pipefail
           TARGET="$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer"
-          python tools/rebase_customizations.py \
-            --upstream-dir "$TARGET" \
-            --custom-dir custom_components/assist_canonicalizer \
-            --base-dir patches/upstream-base
+          python tools/rebase_customizations.py --upstream-dir "$TARGET" --custom-dir custom_components/assist_canonicalizer --base-dir "$RUNNER_TEMP/rebase-base"
 
           for file in config_flow.py const.py conversation.py manifest.json normalization.py; do
             cmp "custom_components/assist_canonicalizer/$file" "$TARGET/$file"
