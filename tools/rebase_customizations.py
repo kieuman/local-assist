@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -44,6 +45,19 @@ def _merge_text(base: str, customized: str, upstream: str, filename: str) -> str
             f"git merge-file failed for {filename}: {result.stderr.strip()}"
         )
     return result.stdout
+
+
+def _replace_manifest_version(content: str, version: str) -> str:
+    """Replace only the manifest version while preserving upstream formatting."""
+    updated, count = re.subn(
+        r'("version"\\s*:\\s*")[^"]+(")',
+        lambda match: f"{match.group(1)}{version}{match.group(2)}",
+        content,
+        count=1,
+    )
+    if count != 1:
+        raise RuntimeError("Unable to locate exactly one manifest version field")
+    return updated
 
 
 def rebase_customizations(
