@@ -815,7 +815,7 @@
       }
     },
     {
-      "query": "tắt tắm",
+      "query": "tắt quạt nhà tắm",
       "language": "vi",
       "expected_intent": "HassTurnOff",
       "expected_canonical": "tắt quạt phòng tắm",
