@@ -3753,4 +3753,3 @@ async def test_search_agent_uses_isolated_conversation_when_available(
     assert search_call is not None
     assert search_call.kwargs["agent_id"] == "conversation.search"
     assert search_call.args[2] is None
-
