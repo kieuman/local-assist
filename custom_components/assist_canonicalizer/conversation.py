@@ -1764,7 +1764,9 @@ class AssistCanonicalizerConversationEntity(
             )
         except Exception as err:
             _LOGGER.error("[Router] Fallback agent=%s failed: %s", agent_id, err)
-            return self._error_result(user_input, "Không thể kết nối AI Search hoặc trợ lý dự phòng.")
+            return self._error_result(
+                user_input, "Không thể kết nối AI Search hoặc trợ lý dự phòng."
+            )
 
     def _fallback_named_entities(self, text: str) -> set[str]:
         """Find exposed entities explicitly named in the utterance."""
