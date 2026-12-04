@@ -277,7 +277,7 @@ def test_real_world_category_contracts_cover_every_category() -> None:
     assert HARD_CATEGORIES | HASSIL_ALIGN_CATEGORIES == KNOWN_CATEGORIES
 
 
-def test_real_world_datasets_retain_one_expected_fallback_ambiguity() -> None:
+def test_real_world_datasets_retain_expected_fallback_ambiguities() -> None:
     """Keep known ambiguous room-only commands marked as expected fallback."""
     fallback_cases: list[tuple[str, str]] = []
     for language in _discover_languages():
