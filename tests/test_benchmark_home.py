@@ -244,7 +244,7 @@ def test_live_trace_correlation_uses_the_final_default_agent_attempt() -> None:
                     "event_type": "async_process",
                     "data": {
                         "conversation_id": "request-1",
-                        "agent_id": "conversation.home_assistant",
+                        "agent_id": "01M90AZJ5DKPAMMY45P1EBDXAN",
                         "text": "turn on living room light",
                     },
                 },
