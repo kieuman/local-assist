@@ -1420,7 +1420,13 @@ async def _run_observed_conversation(
         text=text,
     )
     traces = await _conversation_traces(session)
-    trace = _conversation_trace_observation(traces, conversation_id)
+    try:
+        trace = _conversation_trace_observation(traces, conversation_id)
+    except BenchmarkError as err:
+        diagnostics = await _diagnostics(session)
+        raise BenchmarkError(
+            f"{err}; canonicalizer_diagnostics={dict(diagnostics)!r}"
+        ) from err
     return payload, latency_ms, trace
 
 
