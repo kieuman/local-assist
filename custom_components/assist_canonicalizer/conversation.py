@@ -677,9 +677,8 @@ class AssistCanonicalizerConversationEntity(
         configured_search_agent = search_options.get(ConfigKey.SEARCH_AGENT_ID)
         if configured_search_agent is None:
             configured_search_agent = search_data.get(ConfigKey.SEARCH_AGENT_ID)
-        search_agent_enabled = (
-            isinstance(configured_search_agent, str)
-            and bool(configured_search_agent.strip())
+        search_agent_enabled = isinstance(configured_search_agent, str) and bool(
+            configured_search_agent.strip()
         )
         if search_agent_enabled and (
             _is_search_query(hotword_stripped_text)
