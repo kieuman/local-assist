@@ -198,7 +198,7 @@ def test_config_schema_hotword_normalization_and_defaults(monkeypatch: pytest.Mo
     assert res_default["enable_hotword"] is False
     assert res_default["hotword"] == []
     assert res_default["hotword_min_confidence"] == 0.85
-    # A fresh options schema retains the historical Search Agent default.
+    # The options schema retains the historical default for existing installations.
     assert res_default["search_agent_id"] == "conversation.gemini_3_5_flash_lite"
 
     # Fresh config setup explicitly opts out of an unavailable default agent.
