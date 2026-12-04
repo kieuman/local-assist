@@ -42,8 +42,12 @@ def test_rebase_keeps_custom_search_agent_version_suffix(tmp_path: Path) -> None
     filenames = ("config_flow.py", "const.py", "conversation.py", "normalization.py")
     for filename in filenames:
         (base_dir / filename).write_text("upstream-base\n", encoding="utf-8")
-        (custom_dir / filename).write_text("upstream-base\nlocal-customization\n", encoding="utf-8")
-        (upstream_dir / filename).write_text("upstream-base\nupstream-update\n", encoding="utf-8")
+        (custom_dir / filename).write_text(
+            "upstream-base\nlocal-customization\n", encoding="utf-8"
+        )
+        (upstream_dir / filename).write_text(
+            "upstream-base\nupstream-update\n", encoding="utf-8"
+        )
 
     base_manifest = {"version": "1.17.0", "domain": "assist_canonicalizer"}
     custom_manifest = {"version": "1.17.0.2", "domain": "assist_canonicalizer"}
@@ -53,7 +57,9 @@ def test_rebase_keeps_custom_search_agent_version_suffix(tmp_path: Path) -> None
         (custom_dir, custom_manifest),
         (upstream_dir, upstream_manifest),
     ):
-        (directory / "manifest.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        (directory / "manifest.json").write_text(
+            json.dumps(data, indent=2) + "\n", encoding="utf-8"
+        )
 
     rebase_customizations(upstream_dir, custom_dir, base_dir)
 
@@ -74,7 +80,13 @@ def test_rebase_does_not_write_partial_results_on_conflict(tmp_path: Path) -> No
     for directory in (base_dir, custom_dir, upstream_dir):
         directory.mkdir()
 
-    for filename in (\n        "config_flow.py",\n        "const.py",\n        "conversation.py",\n        "manifest.json",\n        "normalization.py",\n    ):
+    for filename in (
+        "config_flow.py",
+        "const.py",
+        "conversation.py",
+        "manifest.json",
+        "normalization.py",
+    ):
         base = "base\n"
         custom = "custom\n"
         upstream = "upstream\n"
