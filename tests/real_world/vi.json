@@ -815,14 +815,14 @@
       }
     },
     {
-      "query": "tắt quạt nhà tắm",
+      "query": "bật đèn ngủ",
       "language": "vi",
-      "expected_intent": "HassTurnOff",
-      "expected_canonical": "tắt quạt phòng tắm",
+      "expected_intent": "HassTurnOn",
+      "expected_canonical": "bật đèn phòng ngủ",
       "category": "missing_words",
       "expected_slots": {
-        "name": "quạt",
-        "area": "phòng tắm"
+        "area": "phòng ngủ",
+        "domain": "light"
       }
     },
     {
