@@ -785,6 +785,16 @@
       }
     },
     {
+      "query": "bật quạt nhà tắm",
+      "language": "vi",
+      "expected_intent": "HassTurnOn",
+      "expected_canonical": "bật quạt phòng tắm",
+      "category": "missing_words",
+      "expected_slots": {
+        "name": "Quạt phòng tắm"
+      }
+    },
+    {
       "query": "đóng cửa ngủ",
       "language": "vi",
       "expected_intent": "HassTurnOff",
