@@ -816,14 +816,13 @@
       }
     },
     {
-      "query": "tắt quạt nhà tắm",
+      "query": "đóng cửa sổ ngủ",
       "language": "vi",
       "expected_intent": "HassTurnOff",
-      "expected_canonical": "tắt quạt phòng tắm",
+      "expected_canonical": "đóng cửa sổ phòng ngủ",
       "category": "missing_words",
       "expected_slots": {
-        "name": "quạt",
-        "area": "phòng tắm"
+        "name": "cửa sổ phòng ngủ"
       }
     },
     {
