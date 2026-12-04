@@ -41,9 +41,11 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Download pinned upstream baseline
+      - name: Download current upstream merge base
         run: |
-          git clone --depth 1 --branch 1.17.0 \
+          set -euo pipefail
+          BASE_VERSION=$(python -c 'import json; print(json.load(open("patches/upstream-base/manifest.json"))["version"])')
+          git clone --depth 1 --branch "$BASE_VERSION" \
             https://github.com/luuquangvu/assist-canonicalizer.git \
             "$RUNNER_TEMP/upstream"
 
