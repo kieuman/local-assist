@@ -1570,7 +1570,7 @@ async def _canonical_control(
 def _conversation_trace_observation(
     traces: Sequence[Mapping[str, Any]], conversation_id: str
 ) -> ConversationTraceObservation:
-    """Correlate the final Default Agent call and its actual intent tool call."""
+    """Correlate the delegated agent by conversation ID, excluding the canonicalizer."""
     matching: list[tuple[Mapping[str, Any], Mapping[str, Any]]] = []
     for trace in traces:
         events = trace.get("events")
@@ -1587,7 +1587,8 @@ def _conversation_trace_observation(
         if (
             async_process_data is not None
             and async_process_data.get("conversation_id") == conversation_id
-            and async_process_data.get("agent_id") == HOME_ASSISTANT_AGENT_ID
+            and isinstance(async_process_data.get("agent_id"), str)
+            and async_process_data.get("agent_id") != AGENT_ENTITY_ID
         ):
             matching.append((trace, async_process_data))
 
