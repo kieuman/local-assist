@@ -4,7 +4,7 @@ The integration customizations are maintained in
 `custom_components/assist_canonicalizer/`.
 
 `upstream-base/` contains the exact upstream versions of the five integration
-files that have local customizations. This is a **rolling merge base**: after
+files as `.base` fixtures (not Python modules) that have local customizations. This is a **rolling merge base**: after
 each successful upstream release, the auto-update workflow advances these
 snapshots to the pristine upstream files from that release.
 
