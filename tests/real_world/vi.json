@@ -785,16 +785,6 @@
       }
     },
     {
-      "query": "bật quạt nhà tắm",
-      "language": "vi",
-      "expected_intent": "HassTurnOn",
-      "expected_canonical": "bật quạt phòng tắm",
-      "category": "missing_words",
-      "expected_slots": {
-        "name": "Quạt phòng tắm"
-      }
-    },
-    {
       "query": "đóng cửa ngủ",
       "language": "vi",
       "expected_intent": "HassTurnOff",
@@ -815,13 +805,24 @@
       }
     },
     {
-      "query": "đóng cửa sổ ngủ",
+      "query": "bật quạt nhà tắm",
       "language": "vi",
-      "expected_intent": "HassTurnOff",
-      "expected_canonical": "đóng cửa sổ phòng ngủ",
+      "expected_intent": "HassTurnOn",
+      "expected_canonical": "bật quạt phòng tắm",
       "category": "missing_words",
       "expected_slots": {
-        "name": "cửa sổ phòng ngủ"
+        "name": "Quạt phòng tắm"
+      }
+    },
+    {
+      "query": "tắt tắm",
+      "language": "vi",
+      "expected_intent": "HassTurnOff",
+      "expected_canonical": "tắt quạt phòng tắm",
+      "category": "missing_words",
+      "expected_slots": {
+        "name": "quạt",
+        "area": "phòng tắm"
       }
     },
     {
@@ -1275,13 +1276,8 @@
       "quạt phòng khách",
       "quạt phòng ngủ"
     ],
-    "name:switch": [
-      "bình nóng lạnh",
-      "công tắc cửa chính"
-    ],
-    "name:water_heater": [
-      "bình nóng lạnh"
-    ],
+    "name:switch": ["bình nóng lạnh", "công tắc cửa chính"],
+    "name:water_heater": ["bình nóng lạnh"],
     "name:cover": [
       "cửa sổ phòng ngủ",
       "cửa sổ phòng khách",
@@ -1297,26 +1293,10 @@
       "hành lang",
       "ban công"
     ],
-    "name:todo": [
-      "danh sách mua sắm",
-      "danh sách việc cần làm"
-    ],
-    "name:vacuum": [
-      "máy hút bụi",
-      "robot hút bụi"
-    ],
-    "name:media_player": [
-      "tv",
-      "loa",
-      "tivi"
-    ],
-    "name:climate": [
-      "điều hòa phòng khách",
-      "điều hòa phòng ngủ"
-    ],
-    "name:sensor": [
-      "cảm biến cửa chính",
-      "cảm biến chuyển động phòng khách"
-    ]
+    "name:todo": ["danh sách mua sắm", "danh sách việc cần làm"],
+    "name:vacuum": ["máy hút bụi", "robot hút bụi"],
+    "name:media_player": ["tv", "loa", "tivi"],
+    "name:climate": ["điều hòa phòng khách", "điều hòa phòng ngủ"],
+    "name:sensor": ["cảm biến cửa chính", "cảm biến chuyển động phòng khách"]
   }
 }
