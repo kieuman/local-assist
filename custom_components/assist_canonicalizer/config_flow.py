@@ -48,7 +48,13 @@ class AssistCanonicalizerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if self._async_current_entries():
             return self.async_abort(reason="single_instance_allowed")
         if user_input is None:
-            return self.async_show_form(step_id="user", data_schema=_config_schema(self.hass))
+            return self.async_show_form(
+                step_id="user",
+                data_schema=_config_schema(
+                    self.hass,
+                    {ConfigKey.SEARCH_AGENT_ID: ""},
+                ),
+            )
         return self.async_create_entry(title=NAME, data=user_input)
 
     @staticmethod
