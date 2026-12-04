@@ -1608,6 +1608,18 @@ def _conversation_trace_observation(
                                 if isinstance(data.get("text"), str)
                                 else None
                             ),
+                            "event_types": [
+                                item.get("event_type")
+                                for item in events
+                                if isinstance(item, dict)
+                            ],
+                            "tool_calls": [
+                                item.get("data")
+                                for item in events
+                                if isinstance(item, dict)
+                                and item.get("event_type") == "tool_call"
+                                and isinstance(item.get("data"), dict)
+                            ],
                         }
                     )
         raise BenchmarkError(
