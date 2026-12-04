@@ -672,7 +672,16 @@ class AssistCanonicalizerConversationEntity(
                 user_input,
                 "Không xác định được thiết bị cần kiểm tra. Bạn hãy nói rõ tên thiết bị.",
             )
-        if SEARCH_AGENT_ID and (
+        search_options = getattr(self._entry, "options", {}) or {}
+        search_data = getattr(self._entry, "data", {}) or {}
+        configured_search_agent = search_options.get(ConfigKey.SEARCH_AGENT_ID)
+        if configured_search_agent is None:
+            configured_search_agent = search_data.get(ConfigKey.SEARCH_AGENT_ID)
+        search_agent_enabled = (
+            isinstance(configured_search_agent, str)
+            and bool(configured_search_agent.strip())
+        )
+        if search_agent_enabled and (
             _is_search_query(hotword_stripped_text)
             or (
                 (
