@@ -1773,7 +1773,7 @@ class AssistCanonicalizerConversationEntity(
         """Delegate text to a Home Assistant conversation agent."""
         if not primary:
             folded = _fold_vietnamese(text).strip().rstrip("?!., ")
-            # Explicit informational questions must never reach a control agent.
+            # Use the dedicated Search Agent for informational requests when configured.
             search_agent_enabled = bool(self._configured_search_agent_id())
             if (
                 search_agent_enabled
@@ -1798,13 +1798,14 @@ class AssistCanonicalizerConversationEntity(
                 if search_agent_enabled:
                     return await self._async_delegate_search(text, user_input)
                 # With Search Agent disabled, continue to the configured fallback agent.
-            if len(targets) != 1:
+            if targets and len(targets) != 1:
                 _LOGGER.warning("[Router] BLOCKED_AI_CONTROL: ambiguous targets: %r", text)
                 return self._error_result(
                     user_input,
                     "Có nhiều thiết bị phù hợp. Bạn hãy nói rõ tên thiết bị cần điều khiển.",
                 )
-            _LOGGER.info("[Router] AI_CONTROL explicit target=%s", next(iter(targets)))
+            if targets:
+                _LOGGER.info("[Router] AI_CONTROL explicit target=%s", next(iter(targets)))
         agent_id = (
             HOME_ASSISTANT_AGENT if primary else self._fallback_agent_id(HOME_ASSISTANT_AGENT)
         )
