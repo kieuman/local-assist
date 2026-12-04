@@ -805,24 +805,25 @@
       }
     },
     {
-      "query": "bật quạt nhà tắm",
+      "query": "bật khách",
       "language": "vi",
       "expected_intent": "HassTurnOn",
-      "expected_canonical": "bật quạt phòng tắm",
+      "expected_canonical": "bật đèn phòng khách",
       "category": "missing_words",
       "expected_slots": {
-        "name": "Quạt phòng tắm"
+        "area": "phòng khách",
+        "domain": "light"
       }
     },
     {
-      "query": "bật đèn ngủ",
+      "query": "tắt tắm",
       "language": "vi",
-      "expected_intent": "HassTurnOn",
-      "expected_canonical": "bật đèn phòng ngủ",
+      "expected_intent": "HassTurnOff",
+      "expected_canonical": "tắt quạt phòng tắm",
       "category": "missing_words",
       "expected_slots": {
-        "area": "phòng ngủ",
-        "domain": "light"
+        "name": "quạt",
+        "area": "phòng tắm"
       }
     },
     {
