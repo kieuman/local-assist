@@ -117,10 +117,6 @@ def _protected_floor_command(text: str) -> bool:
     return bool(_explicit_floors(text) and _CONTROL_PATTERN.search(folded))
 
 
-# Set this to the entity_id of the dedicated conversation agent WITHOUT tools.
-# Empty disables search routing until configured.
-SEARCH_AGENT_ID: str = "conversation.gemini_3_5_flash_lite"
-
 _SEARCH_TOPIC = re.compile(
     r"\b(?:thoi tiet|du bao|tin tuc|ty gia|gia vang|gia xang|chung khoan|weather|news)\b"
 )
@@ -1695,7 +1691,12 @@ class AssistCanonicalizerConversationEntity(
         self, text: str, user_input: ConversationInput
     ) -> ConversationResult:
         """Use an isolated conversation so control history/tools are not reused."""
-        agent_id = SEARCH_AGENT_ID.strip()
+        options = getattr(self._entry, "options", {}) or {}
+        data = getattr(self._entry, "data", {}) or {}
+        configured_agent = options.get(ConfigKey.SEARCH_AGENT_ID) or data.get(
+            ConfigKey.SEARCH_AGENT_ID
+        )
+        agent_id = configured_agent.strip() if isinstance(configured_agent, str) else ""
         if not agent_id.startswith("conversation.") or agent_id in {
             self.entity_id,
             self._entry.entry_id,
