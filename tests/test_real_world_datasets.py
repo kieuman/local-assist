@@ -278,7 +278,7 @@ def test_real_world_category_contracts_cover_every_category() -> None:
 
 
 def test_real_world_datasets_retain_one_expected_fallback_ambiguity() -> None:
-    """Keep exactly one deliberate action-omission case as an ordinary fallback."""
+    """Keep known ambiguous room-only commands marked as expected fallback."""
     fallback_cases: list[tuple[str, str]] = []
     for language in _discover_languages():
         path = DATASET_DIR / f"{language}.json"
@@ -288,7 +288,7 @@ def test_real_world_datasets_retain_one_expected_fallback_ambiguity() -> None:
             (language, case["query"]) for case in cases if case["expected_fallback"]
         )
 
-    assert fallback_cases == [("de", "schalte wohnzimmerlicht")]
+    assert fallback_cases == [("de", "schalte wohnzimmerlicht"), ("vi", "bật khách")]
 
 
 @pytest.mark.current_intents
