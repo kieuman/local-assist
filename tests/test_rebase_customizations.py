@@ -27,7 +27,7 @@ def test_three_way_merge_rejects_overlapping_changes() -> None:
     customized = "first\nlocal\nlast\n"
     upstream = "first\nupstream\nlast\n"
 
-    with pytest.raises(RuntimeError, match=r"conflict in example\\.py"):
+    with pytest.raises(RuntimeError, match=r"conflict in example\.py"):
         _merge_text(base, customized, upstream, "example.py")
 
 
