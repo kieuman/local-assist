@@ -69,7 +69,7 @@ def rebase_customizations(upstream_dir: Path, customized_dir: Path, base_dir: Pa
     """Merge every tracked customization before writing any result."""
     merged: dict[str, str] = {}
     for filename in CUSTOMIZED_FILES:
-        base_path = base_dir / f"{filename}.base"
+        base_path = base_dir / filename
         customized_path = customized_dir / filename
         upstream_path = upstream_dir / filename
         for path in (base_path, customized_path, upstream_path):
