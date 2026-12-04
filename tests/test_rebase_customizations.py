@@ -41,14 +41,14 @@ def test_rebase_keeps_custom_search_agent_version_suffix(tmp_path: Path) -> None
 
     filenames = ("config_flow.py", "const.py", "conversation.py", "normalization.py")
     for filename in filenames:
-        (base_dir / f"{filename}.base").write_text("upstream-base\n", encoding="utf-8")
+        (base_dir / filename).write_text("upstream-base\n", encoding="utf-8")
         (custom_dir / filename).write_text("upstream-base\nlocal-customization\n", encoding="utf-8")
         (upstream_dir / filename).write_text("upstream-base\nupstream-update\n", encoding="utf-8")
 
     base_manifest = {"version": "1.17.0", "domain": "assist_canonicalizer"}
     custom_manifest = {"version": "1.17.0.2", "domain": "assist_canonicalizer"}
     upstream_manifest = {"version": "1.18.0", "domain": "assist_canonicalizer"}
-    (base_dir / "manifest.json.base").write_text(
+    (base_dir / "manifest.json").write_text(
         json.dumps(base_manifest, indent=2) + "\n", encoding="utf-8"
     )
     (custom_dir / "manifest.json").write_text(
