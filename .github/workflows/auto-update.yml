@@ -7,7 +7,7 @@ on:
     paths:
       - ".github/workflows/auto-update.yml"
       - "tools/rebase_customizations.py"
-      - "patches/upstream-1.17.0/**"
+      - "patches/upstream-base/**"
   schedule:
     - cron: "0 */6 * * *"
   workflow_dispatch:
@@ -62,6 +62,16 @@ jobs:
             https://github.com/luuquangvu/assist-canonicalizer.git \
             "$RUNNER_TEMP/upstream"
 
+      - name: Capture pristine upstream merge base
+        if: steps.upstream.outputs.update == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/upstream-base"
+          for file in config_flow.py const.py conversation.py manifest.json normalization.py; do
+            cp "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer/$file" \
+              "$RUNNER_TEMP/upstream-base/$file"
+          done
+
       - name: Rebase local customizations onto upstream
         if: steps.upstream.outputs.update == 'true'
         env:
@@ -72,7 +82,7 @@ jobs:
           python3 tools/rebase_customizations.py \
             --upstream-dir "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer" \
             --custom-dir custom_components/assist_canonicalizer \
-            --base-dir patches/upstream-1.17.0
+            --base-dir patches/upstream-base
 
           echo "Successfully merged local customizations onto upstream $VERSION"
 
@@ -101,6 +111,14 @@ jobs:
           grep -q 'SEARCH_AGENT_ID' \
             "$RUNNER_TEMP/upstream/custom_components/assist_canonicalizer/config_flow.py"
 
+      - name: Advance merge base to this upstream release
+        if: steps.upstream.outputs.update == 'true'
+        run: |
+          set -euo pipefail
+          for file in config_flow.py const.py conversation.py manifest.json normalization.py; do
+            cp "$RUNNER_TEMP/upstream-base/$file" "patches/upstream-base/$file"
+          done
+
       - name: Update integration files
         if: steps.upstream.outputs.update == 'true'
         run: |
@@ -123,7 +141,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add custom_components/assist_canonicalizer hacs.json
+          git add custom_components/assist_canonicalizer patches/upstream-base hacs.json
 
           if ! git diff --cached --quiet; then
             git commit -m "Update Local Assist to $VERSION"
