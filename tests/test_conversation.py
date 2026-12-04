@@ -3693,6 +3693,7 @@ async def test_hotword_only_input_with_active_chat_log() -> None:
     delegate.assert_awaited_once_with("Jarvis", user_input, primary=False)
     assert mock_chat_log.content[0].content == "Jarvis"
 
+
 @pytest.mark.asyncio
 async def test_search_agent_failure_delegates_to_fallback_agent(
     monkeypatch: pytest.MonkeyPatch,
@@ -3717,10 +3718,12 @@ async def test_search_agent_failure_delegates_to_fallback_agent(
 
     assert result is fallback_result
     assert converse.await_count == 2
-    assert converse.await_args_list[0].kwargs["agent_id"] == "conversation.missing_search"
-    assert converse.await_args_list[0].args[2] is None
-    assert converse.await_args_list[1].kwargs["agent_id"] == HOME_ASSISTANT_AGENT
-    assert converse.await_args_list[1].args[2] == user_input.conversation_id
+    search_call = converse.await_args_list[0]
+    fallback_call = converse.await_args_list[1]
+    assert search_call.kwargs["agent_id"] == "conversation.missing_search"
+    assert search_call.args[2] is None
+    assert fallback_call.kwargs["agent_id"] == HOME_ASSISTANT_AGENT
+    assert fallback_call.args[2] == user_input.conversation_id
 
 
 @pytest.mark.asyncio
@@ -3746,6 +3749,8 @@ async def test_search_agent_uses_isolated_conversation_when_available(
     assert result.response is search_result.response
     assert result.conversation_id == user_input.conversation_id
     converse.assert_awaited_once()
-    assert converse.await_args.kwargs["agent_id"] == "conversation.search"
-    assert converse.await_args.args[2] is None
+    search_call = converse.await_args
+    assert search_call is not None
+    assert search_call.kwargs["agent_id"] == "conversation.search"
+    assert search_call.args[2] is None
 
