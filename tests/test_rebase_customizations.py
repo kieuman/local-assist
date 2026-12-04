@@ -74,7 +74,7 @@ def test_rebase_does_not_write_partial_results_on_conflict(tmp_path: Path) -> No
     for directory in (base_dir, custom_dir, upstream_dir):
         directory.mkdir()
 
-    for filename in ("config_flow.py", "const.py", "conversation.py", "manifest.json", "normalization.py"):
+    for filename in (\n        "config_flow.py",\n        "const.py",\n        "conversation.py",\n        "manifest.json",\n        "normalization.py",\n    ):
         base = "base\n"
         custom = "custom\n"
         upstream = "upstream\n"
