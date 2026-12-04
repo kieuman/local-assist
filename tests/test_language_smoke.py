@@ -138,7 +138,9 @@ def test_accuracy_gated_languages_have_deterministic_fixture_commands() -> None:
     assert tuple(command.language for command in first) == tuple(sorted(ACCURACY_GATED_LANGUAGES))
     assert all(command.text.strip() for command in first)
     assert all(command.expected_slots for command in first)
-    assert all(set(dict(command.expected_slots)) <= {"name", "area", "floor"} for command in first)
+    assert all(
+        set(dict(command.expected_slots)) <= {"name", "area", "floor"} for command in first
+    )
     assert len({command.language for command in first}) == len(first)
 
 
