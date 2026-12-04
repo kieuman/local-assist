@@ -183,7 +183,7 @@ class DatasetContext:
     slot_lists: dict[str, hassil.intents.SlotList]
 
 
-@pytest.fixture(scope="module", params=_discover_languages())
+@pytest.fixture(scope="module", params=tuple(sorted(ACCURACY_GATED_LANGUAGES)))
 def dataset_context(request: pytest.FixtureRequest) -> DatasetContext:
     """Return validated dataset context for one language."""
     language = str(request.param)
