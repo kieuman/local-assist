@@ -48,9 +48,7 @@ def _merge_text(base: str, customized: str, upstream: str, filename: str) -> str
             f"{result.stdout}"
         )
     if result.returncode != 0:
-        raise RuntimeError(
-            f"git merge-file failed for {filename}: {result.stderr.strip()}"
-        )
+        raise RuntimeError(f"git merge-file failed for {filename}: {result.stderr.strip()}")
     return result.stdout
 
 
@@ -67,9 +65,7 @@ def _replace_manifest_version(content: str, version: str) -> str:
     return updated
 
 
-def rebase_customizations(
-    upstream_dir: Path, customized_dir: Path, base_dir: Path
-) -> None:
+def rebase_customizations(upstream_dir: Path, customized_dir: Path, base_dir: Path) -> None:
     """Merge every tracked customization before writing any result."""
     merged: dict[str, str] = {}
     for filename in CUSTOMIZED_FILES:
@@ -107,9 +103,7 @@ def rebase_customizations(
         if filename == "manifest.json":
             assert version_suffix is not None
             assert upstream_version is not None
-            merged_text = _replace_manifest_version(
-                merged_text, upstream_version + version_suffix
-            )
+            merged_text = _replace_manifest_version(merged_text, upstream_version + version_suffix)
             json.loads(merged_text)
         merged[filename] = merged_text
 
