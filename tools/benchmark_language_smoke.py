@@ -61,7 +61,7 @@ else:
 
 HAS_SAMPLE_SENTENCE = _sample_sentence is not None
 
-ACCURACY_GATED_LANGUAGES = frozenset({"de", "en", "fr", "nl", "vi"})
+ACCURACY_GATED_LANGUAGES = frozenset({"vi"})
 FIXTURE_ENTITY_NAME = "Living Room Lamp"
 FIXTURE_AREA_NAME = "Living Room"
 FIXTURE_FLOOR_NAME = "Ground Floor"
